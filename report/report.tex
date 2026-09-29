@@ -1,0 +1,64 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage[margin=1in]{geometry}
+
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{graphicx}
+\usepackage{appendix}
+\usepackage{cite}
+
+\graphicspath{{./resources/}}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+
+    \includegraphics[width=0.45\textwidth]{JTH-logo.pdf}
+
+    \vspace*{2cm}
+    
+    {\Huge \textbf{Projekttitel}} \\[0.5cm]
+    
+    {\large Förnamn Efternamn A och Förnamn Efternamn B osv} \\[2cm]
+    
+    \vfill
+    \today
+\end{titlepage}
+
+\pagenumbering{Roman}
+
+\begingroup
+    \setlength{\parskip}{0pt}
+    \tableofcontents
+\endgroup
+
+\newpage
+
+\pagenumbering{arabic}
+
+\section{Section 1}
+    Reference example \cite{zloof1977query}  
+
+\section{Section 2}
+
+\newpage
+\bibliographystyle{ieeetr}
+\bibliography{references}
+% Skriv referenser i references.bib filen endast!!
+
+\newpage
+\begin{appendices}
+\section{Appendix}
+
+\end{appendices}
+
+\end{document}
