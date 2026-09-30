@@ -11,9 +11,6 @@
 \usepackage{setspace}
 \onehalfspacing
 
-\usepackage{fontspec}
-\setmainfont{Arial}
-
 \usepackage{graphicx}
 \usepackage{appendix}
 \usepackage{cite}
@@ -57,8 +54,27 @@
 \section{Methodology}
     % description of hte chosen reinforcement learning algorithms, implementation details, and hyperparameter tuning process
 \subsection{Q-Learning}
-Q-learning 
-\subsection{SARSA}
+Q-learning is a model-free, value-based, and off-policy reinforcement learning algorithm ~\cite{clifton2020qlearning}. The term off-policy means that the algorithm evaluates and updates a state-action value, known as a Q-value, based on the theoretically optimal or greedy future action. This evaluation happens regardless of which action the agent actually chooses to perform in the next step based on its current exploration policy, such as $\epsilon$-greedy policy.
+
+In the context of the coffee shop problem, the state represents the current situation of the shop, such as queue lengths, customer order statuses, or machine availability. The action involves selecting the next operation or customer to serve, given operational constraints like barista capacity or preparation times. The algorithm maintains a structure, such as a Q-table or a function approximator, for all state-action pairs. After executing an action in a specific state, the agent receives a reward, such as minimized customer wait times or maximized throughput, and transitions to a new state. The Q-value is then updated using the Bellman equation:
+
+\begin{equation}
+    Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ r_{t+1} + \gamma \max_{a} Q(S_{t+1}, a) - Q(S_t, A_t) \right]
+\label{eq:q_learning}
+\end{equation}
+
+In this equation, the learning rate is represented by $\alpha \in (0,1]$ and the discount factor by $\gamma \in [0,1)$. Because the update always utilizes the maximum possible Q-value for the next step, Q-learning assumes the agent will act optimally in the subsequent step. This characteristic promotes a direct drive toward finding the absolute best scheduling or service strategy. 
+\subsection{State-Action-Reward-State-Action}
+SARSA is a model-free, value-based, and on-policy reinforcement learning algorithm~\cite{yao2025improved}. Its name is an acronym for the sequence of components used in its update rule: state, action, reward, next state, and next action. Unlike Q-learning, SARSA is an on-policy method, meaning it evaluates and updates its Q-values based on the action that the agent actually chooses to perform in the next step according to its current policy.
+
+In practice, the agent starts in a current state reflecting the coffee shop environment and selects a service action based on its exploration policy. Once the action is executed, the agent receives a reward and transitions to the next state. Before updating the Q-value for the initial state-action pair, the agent selects the subsequent action from the new state using the exact same policy, successfully balancing exploration and exploitation. The update rule is calculated according to the following Bellman equation: 
+
+\begin{equation}
+    Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma  Q(S_{t+1}, A_{t+1}) - Q(S_t, A_t) \right]
+\label{eq:SARSA}
+\end{equation}
+
+When applied to the coffee shop problem, taking the actual future action into account makes SARSA more cautious or conservative in its scheduling decision compared to Q-learning, especially since that future action might include stochastic exploration. In workflow and queue management applications, SARSA can offer higher stability and smoother convergence under methodical training strategies because it better manages the delicate balance between exploration and exploitation during dynamic decision-making. 
 
 
 \section{Results}
