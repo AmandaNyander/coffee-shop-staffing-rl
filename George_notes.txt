@@ -1,0 +1,36 @@
+- config.py 
+Hela parametertabellen plus träningsparametrar (α, ε, decay, antal episoder) och seeds. Inga siffor får hårdkodas någon annanstans. 
+
+- env/coffee_shop_env.py
+Gymnasium-miljön: reset() (tom kö, block 0), step() (simulerar 10 minuter och räknar ut belöningen), slut efter 72 block med slutstraff, och render() som en textrad. Här ligger även omvandlingen mellan (t, q) och heltal.
+
+- agents/policy.py
+ε-greedy med slumpmässigt likaläge, som båda algoritmerna använder.
+
+- baselines.py
+De fyra baselines som funktioner som tar ett tillstånd och returnerar en handling.
+
+- train.py
+Tränar båda agenterna med värden från config.py och sparar Q-tabeller och loggar i results/.
+
+- evaluate.py
+Kör vilken policy som helst, en agent utan utforskning eller en baseline, över många dagar med samma seeds. Beräknar era mätetal.
+
+- tuning.py
+Testar olika α, ε och decay systematiskt och sparar resultaten.
+
+- plots.py
+Inlärningskurva, policy-karta och "en dag i detalj".
+
+- tests/test_env.py
+Rimlighetstester: att episoden slutar efter 72 steg, att belöningen alltid är ≤ 0 och att "alltid 6" ger kortare kö än "alltid 1".
+
+
+Ordning: 
+1. config.py och miljön
+2. testerna (kör alltid 1 och alltid 6) 
+3. baselines
+4. Agenterna 
+5. train.py och evaluate.py
+6. Grafer 
+7. tuning

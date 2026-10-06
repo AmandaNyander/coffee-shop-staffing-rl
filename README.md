@@ -1,179 +1,134 @@
-This project fits the final project requirements well: it allows for a clear discrete Markov Decision Process (MDP) formulation, fits tabular or semi-tabular RL methods like SARSA and Q-learning, enables systematic hyperparameter exploration, and can be benchmarked against intuitive rule-based baselines.
+# Coffee Shop Queue Optimization med Reinforcement Learning
 
----
+Slutprojekt i kursen *Introduction to Reinforcement Learning* (Dr. Teddy Lazebnik).
 
-### Step 1: Formalize the MDP & Coffee Shop Dynamics
+En RL-agent styr bemanningen i ett simulerat kafé. Var tionde minut väljer agenten hur många baristor (1–6) som ska jobba. Målet är att minimera den förväntade dagliga kostnaden: lön, kundernas väntetid, tappade kunder och kunder som står kvar vid stängning. Vi jämför Q-learning och SARSA mot fyra baselines.
 
-To avoid trivial solutions where the agent simply runs at maximum capacity indefinitely, balance customer wait times against the operational cost of high service speeds.
+## Problemformulering (MDP)
 
-* **Time Step ($\Delta t$):** Discrete time intervals (e.g., 1 minute per step, running over an 8-hour shift of $T = 480$ steps).
-* **State Space ($\mathcal{S}$):**
-* $q_t \in \{0, 1, \dots, Q_{\max}\}$: Current number of customers waiting in queue.
-* $h_t \in \{0, 1, \dots, 7\}$: Hour of the day (captures peak morning/lunch rush vs. off-peak hours).
-* State tuple: $s = (q_t, h_t)$, keeping the state space small enough for tabular representation ($Q_{\max} \times 8$).
+### Tid och episod
+- En episod är en arbetsdag, 07:00–19:00.
+- Simuleringen går minut för minut. Agenten fattar beslut var 10:e minut, vilket ger 72 beslut per episod.
+- Starttillstånd: tom kö kl. 07:00. Episoden slutar efter block 72.
 
+### Tillstånd
+$s = (t, q)$
+- $t \in \{0, \dots, 71\}$: tidsblock om 10 minuter
+- $q \in \{0, \dots, 20\}$: antal kunder i systemet (väntande + de som betjänas)
+- 72 × 21 = **1 512 tillstånd**
 
-* **Action Space ($\mathcal{A}$):**
-* Active service levels/baristas: $a_t \in \{1, 2, 3, 4\}$.
-* Each service level determines a nominal departure probability/rate $\mu(a)$ (e.g., $\mu = [0.2, 0.5, 0.8, 1.2]$ customers/min).
+### Handlingar
+$a \in \{1, \dots, 6\}$: antal baristor under nästa block. Beslutet gäller direkt och under hela blocket.
+1 512 × 6 = **9 072 Q-värden**.
 
+### Dynamik (varje minut)
+1. **Ankomster:** Poisson($\lambda(h)$), ett $\lambda$ per timme. Kunder som kommer när $q = 20$ vänder i dörren.
+2. **Service:** Binomial($\min(c, q)$, $p = 0.5$) kunder blir klara. Servicetiden är geometrisk med medel 2 minuter.
 
-* **Environment Dynamics ($\mathcal{P}$):**
-* **Arrivals ($A_t$):** Non-homogeneous Poisson process where arrival rate $\lambda(h)$ peaks during 8:00–10:00 and 12:00–13:00.
-* **Departures ($D_t$):** Binomial or Poisson departure based on the selected service rate $\mu(a_t)$.
-* **Transitions:** $q_{t+1} = \min(Q_{\max}, \max(0, q_t + A_t - D_t))$. If $q_t + A_t > Q_{\max}$, excess customers renege/balk.
+Kunderna anländer först, sedan arbetar baristorna.
 
+### Belöning (per block)
 
-* **Reward Function ($\mathcal{R}$):**
-* Penalize queue wait time, service operation costs, and lost customers:
+$$r_t = -\Big(W_{personal} \cdot c + W_{kö} \sum_{m=1}^{10} q_m + W_{tappad} \cdot n_{tappad} + W_{slut} \cdot q_{slut}\Big)$$
 
-$$R(s_t, a_t) = -\Big(c_{\text{wait}} \cdot q_t + c_{\text{staff}} \cdot a_t + c_{\text{balk}} \cdot \text{balked}_t\Big)$$
+- $\sum q_m$: kundminuter i systemet under blocket
+- $n_{tappad}$: kunder som vände i dörren under blocket
+- $q_{slut}$: kunder kvar vid stängning (används bara i sista blocket)
 
+### Mål
+Maximera förväntad total belöning per dag, det vill säga minimera förväntad daglig kostnad.
 
+### Antaganden
+Markov-egenskapen håller givet: Poisson-ankomster, geometrisk service, omedelbar effekt av beslut och ingen byteskostnad.
 
+## Parametrar
 
+| Parameter | Symbol | Värde | Enhet |
+|---|---|---|---|
+| Simuleringssteg | – | 1 | minut |
+| Beslutsintervall | – | 10 | minuter |
+| Öppettid | – | 12 (07–19) | timmar |
+| Beslut per episod | – | 72 | beslut |
+| Servicesannolikhet | $p$ | 0.5 | per minut |
+| Bemanning | $c$ | 1–6 | baristor |
+| Kökapacitet | $Q_{max}$ | 20 | kunder |
+| Startkö | $q_0$ | 0 | kunder |
+| Vikt: personal | $W_{personal}$ | 40 | kr per barista och block |
+| Vikt: väntetid | $W_{kö}$ | 2 | kr per kundminut |
+| Vikt: tappad kund | $W_{tappad}$ | 40 | kr per kund |
+| Vikt: slutstraff | $W_{slut}$ | 40 | kr per kund |
+| Diskonteringsfaktor | $\gamma$ | 1 | – |
+| Startvärde i Q-tabellen | – | 0 | – |
 
----
+### Ankomstprofil $\lambda$ (kunder/minut)
 
-### Step 2: Implement the Environment in Gymnasium
+| Tid | $\lambda$ |
+|---|---|
+| 07–08 | 1.5 |
+| 08–09 | 2.0 |
+| 09–10 | 0.3 |
+| 10–11 | 0.3 |
+| 11–12 | 1.5 |
+| 12–13 | 2.5 |
+| 13–14 | 0.8 |
+| 14–15 | 0.3 |
+| 15–16 | 0.3 |
+| 16–17 | 0.8 |
+| 17–18 | 1.5 |
+| 18–19 | 2.0 |
 
-Build a custom environment following standard API patterns:
+Toppar vid morgon, lunch och afterwork. Totalt cirka 828 kunder per dag.
 
-```python
-import gymnasium as gym
-from gymnasium import spaces
-import numpy as np
+## Algoritmer
 
-class CoffeeShopQueueEnv(gym.Env):
-    def __init__(self, max_queue=25, max_servers=4, episode_length=480):
-        super().__init__()
-        self.max_queue = max_queue
-        self.max_servers = max_servers
-        self.episode_length = episode_length
-        
-        # State: (queue_length, hour_index)
-        self.observation_space = spaces.MultiDiscrete([max_queue + 1, 8])
-        # Actions: 0 -> 1 server, 1 -> 2 servers, ..., 3 -> 4 servers
-        self.action_space = spaces.Discrete(max_servers)
-        
-        # Cost weights
-        self.c_wait = 1.0
-        self.c_server = 3.0
-        self.c_balk = 20.0
-        
-    def _get_arrival_rate(self, hour):
-        # Morning and lunch peaks
-        rates = [2.5, 4.0, 3.0, 1.0, 3.5, 2.0, 1.0, 0.5]
-        return rates[hour]
+- **Q-learning** (off-policy) och **SARSA** (on-policy), båda tabulära.
+- ε-greedy med decay per episod.
+- I sista blocket är target = $r_t$ (inget framtidsvärde).
 
-    def reset(self, seed=None, options=None):
-        super().reset(seed=seed)
-        self.queue = 0
-        self.step_idx = 0
-        return np.array([self.queue, 0], dtype=np.int32), {}
+### Träningsparametrar
 
-    def step(self, action):
-        hour = self.step_idx // 60
-        num_servers = action + 1
-        
-        # Stochastic arrivals and departures
-        arrivals = np.random.poisson(self._get_arrival_rate(hour))
-        service_rate = num_servers * 0.8
-        departures = min(self.queue, np.random.poisson(service_rate))
-        
-        # Queue update and balking
-        raw_queue = self.queue - departures + arrivals
-        balked = max(0, raw_queue - self.max_queue)
-        self.queue = min(self.max_queue, max(0, raw_queue))
-        
-        # Calculate cost-based reward
-        reward = -(self.c_wait * self.queue + self.c_server * num_servers + self.c_balk * balked)
-        
-        self.step_idx += 1
-        terminated = self.step_idx >= self.episode_length
-        next_state = np.array([self.queue, min(hour, 7)], dtype=np.int32)
-        
-        return next_state, reward, terminated, False, {"balked": balked}
+| Parameter | Värde |
+|---|---|
+| α | _TODO_ |
+| ε start / min / decay | _TODO_ |
+| Antal episoder | preliminärt 20 000–50 000 |
+| Seeds | _TODO_ |
 
-```
+## Baselines
 
----
+1. Alltid 1 barista
+2. Alltid 6 baristor
+3. Tröskelregel: öppnar en kassa för var 5:e kund. _TODO: exakt formel_
+4. Fast schema per timme. _TODO: hur schemat väljs_
 
-### Step 3: Implement Classical RL Agents (Q-Learning & SARSA)
+## Utvärdering
 
-Implement tabular updates to satisfy the algorithm comparison requirement:
+Mätetal:
+- Total daglig kostnad (lön + väntetid + tappade kunder + slutstraff)
+- Genomsnittlig väntetid
+- Maximal kölängd
+- Kumulativ belöning per episod
+- Hur ofta kön når taket (20)
 
-1. **Tabular Q-Learning (Off-Policy):**
+Grafer:
+- Inlärningskurva för Q-learning och SARSA
+- Policy-karta: tid × kölängd → antal baristor
+- En dag i detalj: kölängd och bemanning, agent jämfört med fast schema
 
-$$Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \Big[R_{t+1} + \gamma \max_a Q(S_{t+1}, a) - Q(S_t, A_t)\Big]$$
+## Installation
 
+Krav: Python 3, NumPy, Gymnasium, Matplotlib.
 
-2. **Tabular SARSA (On-Policy):**
+_TODO: installationssteg_
 
-$$Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \Big[R_{t+1} + \gamma Q(S_{t+1}, A_{t+1}) - Q(S_t, A_t)\Big]$$
+## Körning
 
+_TODO: hur man tränar agenterna, kör baselines och skapar graferna_
 
-3. **Exploration Strategy:**
-* $\epsilon$-greedy action selection with exponential decay: $\epsilon_{t} = \max(\epsilon_{\min}, \epsilon_0 \cdot d^t)$.
+## Projektstruktur
 
+_TODO_
 
+## Resultat
 
----
-
-### Step 4: Define Baselines for Comparison
-
-To score well under "Evaluation Metrics" and "Discussion", benchmark your agents against conventional heuristic policies:
-
-* **Static Heuristic Baseline:** Fixed staffing across the entire shift (e.g., always 2 baristas or always 3 baristas).
-* **Threshold-Based Heuristic Baseline:**
-* If $q_t \le 3 \rightarrow a = 1$.
-* If $4 \le q_t \le 8 \rightarrow a = 2$.
-* If $9 \le q_t \le 14 \rightarrow a = 3$.
-* If $q_t > 14 \rightarrow a = 4$.
-
-
-* **Random Agent:** Random discrete action selection at each step.
-
----
-
-### Step 5: Hyperparameter Tuning & Experiments
-
-Run controlled experiments to evaluate performance:
-
-* **Tuning Grid:**
-* Learning rate: $\alpha \in \{0.01, 0.05, 0.1, 0.2\}$.
-* Discount factor: $\gamma \in \{0.90, 0.95, 0.99\}$.
-* $\epsilon$-decay rates: slow decay vs. fast decay.
-
-
-* **Key Metrics:**
-* Cumulative episodic reward.
-* Average customer queue length ($\bar{q}$).
-* Total customer balking count per shift.
-* Total operating cost (staff costs + wait penalties).
-
-
-
----
-
-### Step 6: Generate Visualizations
-
-Prepare figures to satisfy report and presentation deliverables:
-
-* **Learning Curves:** Mean reward $\pm$ standard deviation across 5 random seeds over 1,000 training episodes for both Q-Learning and SARSA.
-* **Policy Heatmaps:** A 2D heatmap showing learned optimal actions $a^*(q, h)$ across queue lengths (Y-axis) vs. hours of the day (X-axis).
-* **Shift Simulation Profiles:** Plot customer arrivals, queue lengths, and chosen server counts across a sample 8-hour shift to visualize peak-hour adaptation.
-
----
-
-### Step 7: Draft Report & Presentation (Rubric Checklist)
-
-* **Written Report (8–20 pages, Arial 12, 1.5 line spacing, 1-inch margins):**
-* *Problem Formulation:* Mathematical definition of $S, A, R, P$ and queueing balance equations.
-* *Methodology:* Algorithmic difference between on-policy SARSA vs. off-policy Q-learning.
-* *Results:* Tabular summary comparing Heuristics vs. Q-learning vs. SARSA on operational costs, queue lengths, and balking rates.
-* *Limitations:* Scalability limitations of discretization, assumption of known Poisson distributions.
-
-
-* **Presentation (15 minutes):**
-* Present motivation, MDP formulation, policy heatmaps, comparative performance tables, and conclusions.
+_TODO: fylls i när experimenten är klara_
