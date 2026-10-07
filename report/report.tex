@@ -3,6 +3,10 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 
+% Math packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+
 \usepackage{helvet}
 \renewcommand{\familydefault}{\sfdefault}
 
@@ -14,6 +18,8 @@
 \usepackage{graphicx}
 \usepackage{appendix}
 \usepackage{cite}
+%\setlength{\parindent}{0pt}
+\usepackage{parskip}
 
 \graphicspath{{./resources/}}
 
@@ -47,35 +53,118 @@
 
 \section{Project Overview}
     % clear and concise description of the project goals, motivation, and scope
-    Reference example \cite{zloof1977query}  
+    Efficient staffing and queue management present a central operational challenge in service environment like coffee shops. Fluctuating customer arrival patterns throughout the day, ... demand spikes during morning, lunch, and late afternoon periods, make fixed staffing schedules inefficient. Static scheduling often results in either overstaffing during low-demand periods, ... unnecessary labor costs, or being short-staffed during peak hours. This will lead to excessive customer queue with times, lost business from customers turning away at capacity, and unresolved orders at closing time. 
+
+    The primary goal of this project is to model, implement, and evaluate tabular reinforcement learning (RL) algorithms to optimize dynamic barista staffing in a simulated coffee shop environment. By framing the queue management problem as a finite-horizon Markov Decision Process (MDP), an autonomous RL agent determines the optimal barista allocation (ranging from 1 to 6 baristas) every 10 minutes over a 12-hour operating day (07:00-19:00). The objective is to learn a control policy that maximizes expected daily cumulative reward. This translates directly to minimizing total daily operational costs, ... staff wages, customer waiting time, balking loss, and closing penalties. 
+    % balking loss betyder att kunden kommer in och ser en lång kö och lämnar direkt då de inser att det kommer ta lång tid att få hjälp. detta leder till dirket förlust av en potential kund
+
+    The scope includes building a custom Gymnasium environment to simulate minute-by-minute customer arrivals and service dynamics. Using this environment, we formally define the MDP framework and conduct a comparative evaluation of tabular Q-learning and SARSA. Both algorithms are benchmarked against four rule-based operational baselines (minimum staffing, maximum staffing, a queue-threshold heuristic, and a fixed hourly schedule) across metrics such as total daily cost, average wait time, peak queue length, and policy convergence stability. 
 
 \section{Problem Formulation}
     % detaild explanation of the RL problem, including state space, action space, reward function, and environment dynamics
+    To optimize barista staffing and minimize daily operational costs, the coffee shop queue management problem is modeled as a finite-horizon, discrete-time Markov Decision Process (MDP). The system operates on two distinct time scales: environment state transitions are simulated minute by minute, while high-level staffing decisions are executed over fixed 10-minute intervals.
+
+\subsection{Time Horizon and Episode Structure}
+    An episode corresponds to a single 12-hour operating day, running from 07:00 to 19:00 (720 minutes in total). Staffing decisions are made every 10 minutes, dividing each day into T = 72 discrete decision blocks indexed by t in \{0,1, ..., 71\}. Every episode begins at t = 0 (07:00) with an empty coffee shop and terminates immediately after decision block 71 finishes at 19:00. 
+
+\subsection{State Space}
+    The environment state at decision block $t$ is defined as a two-tuple $s = (t, q)$, where:
+    \begin{itemize}
+        \item $t \in \{0, 1, \dots, 71\}$ represents the current 10-minute time block index.
+        \item $q \in \{0, 1, \dots, 20\}$ represents the current system queue length, accounting for both waiting customers and those actively being served.
+    \end{itemize}
+
+    The queue capacity is capped at a maximum of $Q_{\max} = 20$ customers. Consequently, the state space $\mathcal{S}$ consists of $72 \times 21 = 1{,}512$ discrete states.
+
+\subsection{Action Space}
+    At the beginning of each 10-minute decision block $t$, the agent selects a staffing level action $a \in \{1, 2, \dots, 6\}$, which dictates the number of active baristas assigned to work during that block. The selected action takes effect immediately and remains fixed for the full 10-minute duration. The total state-action space contains $1{,}512 \times 6 = 9{,}072$ discrete state-action pairs.
+
+\subsection{Environment Dynamics}
+    Within each 10-minute decision block $t$, the simulation environment updates step-by-step for each minute ($m = 1, \dots, 10$). In every 1-minute step, customer arrivals are processed first, followed by barista service operations:
+
+    \begin{enumerate}
+        \item \textbf{Customer Arrivals:} New arrivals follow a Poisson distribution, $\text{Poisson}(\lambda(h))$, where the expected arrival rate $\lambda(h)$ (customers per minute) varies hourly based on the operating hour $h \in \{7, \dots, 18\}$. Demand peaks during morning rush, lunch, and late afternoon periods, averaging approximately 828 customers per day. If a customer arrives when the queue is at maximum capacity ($q = Q_{\max} = 20$), the customer balks (turns away at the door) and is recorded as a lost customer.
+        \item \textbf{Customer Service:} Service completions per minute follow a Binomial distribution, $\mathrm{Binomial}(\min(c, q), p = 0.5)$, where $c$ is the number of active baristas assigned to the block. Individual customer service times are geometrically distributed with a mean of 2 minutes per order ($p = 0.5$).
+    \end{enumerate}
+
+\subsection{Reward Function}
+    The objective of the agent is formulated as a negative cost-minimization problem. At the conclusion of each 10-minute decision block $t$, the step reward $r_t$ is calculated as:
+
+    \begin{equation}
+        r_t = -\left( W_{\text{personal}} \cdot c + W_{\text{kö}} \sum_{m=1}^{10} q_m + W_{\text{tappad}} \cdot n_{\text{tappad}} + W_{\text{slut}} \cdot q_{\text{slut}} \right)
+    \label{eq:reward_function}
+    \end{equation}
+
+    Where:
+    \begin{itemize}
+        \item $c$ represents the number of baristas active during the block.
+        \item $\sum_{m=1}^{10} q_m$ is the total cumulative customer-minutes spent in the system across the 10-minute block.
+        \item $W_{\text{kö}}$ is the customer waiting penalty rate set to 2 SEK per customer-minute. This cost applies continuously to every customer in the system from the moment they enter the queue, through ordering, until their coffee is completed and they exit the shop.
+        \item $n_{\text{tappad}}$ is the number of lost customers who balked due to a full queue ($q = 20$) during the block.
+        \item $q_{\text{slut}}$ is the remaining queue length at closing time ($t = 71$, 19:00). This penalty applies exclusively to the final decision block ($q_{\text{slut}} = 0$ for $t < 71$).
+    \end{itemize}
+    
+\subsection{Markov Property Assumptions}
+    The Markov property holds under the assumption that state transitions depend solely on the current time block $t$, current queue length $q$, Poisson arrival rates, and geometric service processes. Decisions carry immediate operational effects without transition or employee shift-switching penalties.
+
+\subsection{Baseline Operational Strategies}
+    To benchmark and rigorously evaluate the performance of the trained reinforcement learning agents, four rule-based operational baseline strategies are evaluated under identical arrival seeds:
+
+    \begin{enumerate}
+        \item \textbf{Minimal Fixed Allocation (Always 1 Barista):} Maintains a constant minimum staffing allocation ($c = 1$) throughout the entire operating day.
+        \item \textbf{Maximal Fixed Allocation (Always 6 Baristas):} Maintains a constant maximum staffing allocation ($c = 6$) throughout the entire operating day.
+        \item \textbf{Queue-Threshold Heuristic:} Dynamically adjusts staffing based on real-time queue length, opening one additional service counter for every 5 waiting customers in the system.
+        \item \textbf{Fixed Hourly Schedule:} Applies a predetermined static hourly staffing schedule matched to historical peak demand hours.
+\end{enumerate}
+% ska vi ha med en tabel som visar setupen?
+%\subsection{Environment Setup}
+%\begin{table}[htbp]
+%\centering
+%\caption{Overview of Coffee Shop Simulation Scope and Constraints}
+%\label{tab:project_overview_summary}
+%\begin{tabular}{ll}
+%\hline
+%\textbf{Core Component} & \textbf{Specification / Configuration} \\ \hline
+%Operating Hours & 12 hours (07:00 -- 19:00) \\
+%Simulation Granularity & 1-minute discrete time steps \\
+%Decision Interval & Every 10 minutes (72 decision blocks / day) \\
+%Staffing Allocation Range & 1 to 6 active baristas \\
+%Queue Capacity Limit & Capped at 20 customers (waiting + in-service) \\
+%Evaluated RL Algorithms & Tabular Q-Learning (Off-Policy), Tabular SARSA (On-Policy) \\
+%Benchmark Baselines & Always 1, Always 6, Queue-Threshold, Fixed Hourly Schedule \\ \hline
+%\end{tabular}
+%\end{table}
+
 \section{Methodology}
     % description of hte chosen reinforcement learning algorithms, implementation details, and hyperparameter tuning process
+
+    This section details the reinforcement learning algorithms used to solve the dynamic staffing problem, their implementation characteristics, and the experimental framework. Both Q-learning and SARSA are implemented as tabular temporal-difference (TD) control methods using epsilon-greedy exploration policies. %behövs nog lägga till källa
+
 \subsection{Q-Learning}
-Q-learning is a model-free, value-based, and off-policy reinforcement learning algorithm ~\cite{clifton2020qlearning}. The term off-policy means that the algorithm evaluates and updates a state-action value, known as a Q-value, based on the theoretically optimal or greedy future action. This evaluation happens regardless of which action the agent actually chooses to perform in the next step based on its current exploration policy, such as $\epsilon$-greedy policy.
+    Q-learning is a model-free, value-based, and off-policy reinforcement learning algorithm ~\cite{clifton2020qlearning}. The term off-policy means that the algorithm evaluates and updates a state-action value, known as a Q-value, based on the theoretically optimal or greedy future action. This evaluation happens regardless of which action the agent actually chooses to perform in the next step based on its current exploration policy, such as $\epsilon$-greedy policy.
 
-In the context of the coffee shop problem, the state represents the current situation of the shop, such as queue lengths, customer order statuses, or machine availability. The action involves selecting the next operation or customer to serve, given operational constraints like barista capacity or preparation times. The algorithm maintains a structure, such as a Q-table or a function approximator, for all state-action pairs. After executing an action in a specific state, the agent receives a reward, such as minimized customer wait times or maximized throughput, and transitions to a new state. The Q-value is then updated using the Bellman equation:
+    In the context of the coffee shop problem, the state represents the current situation of the shop, such as queue lengths, customer order statuses, or machine availability. Specifically represented as $s = (t,q)$ across 1,512 discrete states combining time block $t \in \{0, 1, \dots, 71 \}$  and queue length $q \in \{0, 1, \dots, 20\}$. The action involves selecting the next operation or customer to serve, given operational constraints like barista capacity or preparation times. ... choosing $a \in \{1, \dots, 6 \}$ active baristas for the next 10-minute block. The algorithm maintains a structure, such as a Q-table or a function approximator, for all state-action pairs (totaling $1{,}512 \times 6 = 9{,}072$ Q-values initialized to zero). After executing an action in a specific state, the agent receives a reward, such as minimized customer wait times or maximized throughput calculated via $r_t = -(W_{\text{personal}} \cdot c + W_{\text{kö}} \sum q_m + W_{\text{tappad}} \cdot n_{\text{tappad}} + W_{\text{slut}} \cdot q_{\text{slut}})$, and transitions to a new state. The Q-value is then updated using the Bellman equation:
 
-\begin{equation}
-    Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ r_{t+1} + \gamma \max_{a} Q(S_{t+1}, a) - Q(S_t, A_t) \right]
-\label{eq:q_learning}
-\end{equation}
+    \begin{equation}
+        Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ r_{t+1} + \gamma \max_{a} Q(S_{t+1}, a) - Q(S_t, A_t) \right]
+    \label{eq:q_learning}
+    \end{equation}
 
-In this equation, the learning rate is represented by $\alpha \in (0,1]$ and the discount factor by $\gamma \in [0,1)$. Because the update always utilizes the maximum possible Q-value for the next step, Q-learning assumes the agent will act optimally in the subsequent step. This characteristic promotes a direct drive toward finding the absolute best scheduling or service strategy. 
+    In this equation, the learning rate is represented by $\alpha \in (0,1]$ and the discount factor by $\gamma \in [0,1)$ (set to $\gamma = 1.0$ for this finite-horizon problem). Because the update always utilizes the maximum possible Q-value for the next step, Q-learning assumes the agent will act optimally in the subsequent step. For the terminal decision block ($t = 71$), no future Q-value exists, simplifying the temporal target strictly to $r_{t+1}$. The exploration rate decays per episode according to $\epsilon_{k+1} = \max(\epsilon_{\min}, \epsilon_k \cdot \epsilon_{\text{decay}})$. This characteristic promotes a direct drive toward finding the absolute best scheduling or service strategy. 
+
 \subsection{State-Action-Reward-State-Action}
-SARSA is a model-free, value-based, and on-policy reinforcement learning algorithm~\cite{yao2025improved}. Its name is an acronym for the sequence of components used in its update rule: state, action, reward, next state, and next action. Unlike Q-learning, SARSA is an on-policy method, meaning it evaluates and updates its Q-values based on the action that the agent actually chooses to perform in the next step according to its current policy.
+    SARSA is a model-free, value-based, and on-policy reinforcement learning algorithm~\cite{yao2025improved}. Its name is an acronym for the sequence of components used in its update rule: state, action, reward, next state, and next action. Unlike Q-learning, SARSA is an on-policy method, meaning it evaluates and updates its Q-values based on the action that the agent actually chooses to perform in the next step according to its current policy.
 
-In practice, the agent starts in a current state reflecting the coffee shop environment and selects a service action based on its exploration policy. Once the action is executed, the agent receives a reward and transitions to the next state. Before updating the Q-value for the initial state-action pair, the agent selects the subsequent action from the new state using the exact same policy, successfully balancing exploration and exploitation. The update rule is calculated according to the following Bellman equation: 
+    In practice, the agent starts in a current state reflecting the coffee shop environment and selects a service action based on its exploration policy. Once the action is executed, the agent receives a reward and transitions to the next state. Before updating the Q-value for the initial state-action pair, the agent selects the subsequent action from the new state using the exact same policy, successfully balancing exploration and exploitation (with uniform random tie-breaking applied when multiple actions yield identical Q-values). The update rule is calculated according to the following Bellman equation: 
 
-\begin{equation}
-    Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma  Q(S_{t+1}, A_{t+1}) - Q(S_t, A_t) \right]
-\label{eq:SARSA}
-\end{equation}
+    \begin{equation}
+        Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma  Q(S_{t+1}, A_{t+1}) - Q(S_t, A_t) \right]
+    \label{eq:SARSA}
+    \end{equation}
 
-When applied to the coffee shop problem, taking the actual future action into account makes SARSA more cautious or conservative in its scheduling decision compared to Q-learning, especially since that future action might include stochastic exploration. In workflow and queue management applications, SARSA can offer higher stability and smoother convergence under methodical training strategies because it better manages the delicate balance between exploration and exploitation during dynamic decision-making. 
+    When applied to the coffee shop problem, taking the actual future action into account makes SARSA more cautious or conservative in its scheduling decision compared to Q-learning, especially since that future action might include stochastic exploration. In workflow and queue management applications, SARSA can offer higher stability and smoother convergence under methodical training strategies because it better manages the delicate balance between exploration and exploitation during dynamic decision-making. 
 
+\subsection{Implementation and System Architecture}
 
 \section{Results}
     % presentation of experimental results, including quantitative and qualitative analysis
