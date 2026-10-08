@@ -7,6 +7,10 @@ DECISION_INTERVAL_MIN       = 10 # Decision intervall in minutes
 OPEN_HOUR                   = 7 # Open at 07:00
 CLOSE_HOUR                  = 19 # Close at 19:00
 
+# Variables for the baselines 
+THRESHOLD                   = 3 # 1 staff for every 3 customers 
+RHO_TARGET                  = 0.8 # Fast schema
+
 # Arrivals, 12 values for hours 07:00 - 19:00
 LAMBDA                      = (1.5, 2.0,0.3, 0.3, 1.5, 2.5, 0.8, 0.3, 0.3, 0.8, 1.5, 2.0)
 

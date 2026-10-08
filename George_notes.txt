@@ -27,10 +27,29 @@ Rimlighetstester: att episoden slutar efter 72 steg, att belöningen alltid är 
 
 
 Ordning: 
-1. config.py och miljön
+1. config.py och miljön (DONE)
 2. testerna (kör alltid 1 och alltid 6) 
-3. baselines
+3. baselines (DONE)
 4. Agenterna 
 5. train.py och evaluate.py
 6. Grafer 
 7. tuning
+
+
+# Tests ska inte vara med!! AI generation 
+
+
+baselines: 
+- Tröskelvärde :
+varför jag valde 1 barista per 3 kunder
+k = 3 är det största heltal där en full kö (20 kunder) ger maximal bemanning (6 baristor), så regeln kan använda hela handlingsrummet
+# Efter körning 
+Då ser man att mellan kl 8-9 att kön är 12 och det är 4 baristor sen: 7 kö = 3 baristor, 14 kö = 5 baristor, 6 kö = 2 baristor, 19 kö = 6 baristor
+regeln ändras fram och tillbaka, det beror på att den bara reagerar på kön i början av blocket och då överkorrigerar. 
+
+- Fast schema för varje timme, minsta antal baristor som ger ρ = λ / (c · 0,5) ≤ 0,8
+[4, 5, 1, 1, 4, 6, 2, 1, 1, 2, 4, 5]
+Det schema kostar 8 640 kr per dag i lön för timmarna hälften av vad det kostar för alltid 6 baristor som är 17 280 kr 
+
+
+
