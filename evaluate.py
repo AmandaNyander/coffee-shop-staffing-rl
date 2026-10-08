@@ -1,1 +1,143 @@
 # agentes och baselines 
+import numpy as np
+import config
+from env.coffee_shop_env import CoffeeShop
+from baselines import (base_one_staff, base_six_staff, base_threshold, base_schedule, schedule_actions )
+
+# Runs a complete day (72 blocks) of a choosen policy and returns all the stats of that day
+def run_a_day(env, policy, seed = None): 
+    state, _ = env.reset(seed = seed)
+    terminated = False
+    
+    # dict to collect to the information from a day
+    
+    daily_stats = {
+        "total_cost"            : 0.0,
+        "staff_cost"            : 0.0,
+        "wait_cost"             : 0.0,
+        "balking_cost"          : 0.0,
+        "closing_cost"          : 0.0,
+        "queue_minutes"         : 0,
+        "balked"                : 0,
+        "served"                : 0,
+        "remaining_queue"       : 0,
+        "total_staff"           : 0,
+        "blocks_at_max_queue"   : 0,
+        "total_blocks"          : 0,
+        "average_staff"         : 0.0
+    }
+    
+    while not terminated:
+        # The policy (action) 
+        action = policy(state)
+        
+        # make the action 
+        next_state, reward, terminated, truncated, info = env.step(action)
+        
+        # Save the data 
+        daily_stats["total_cost"]       += -reward
+        daily_stats["staff_cost"]       += info["staff_cost"]
+        daily_stats["wait_cost"]        += info["wait_cost"]
+        daily_stats["balking_cost"]     += info["balking_cost"]
+        daily_stats["closing_cost"]     += info["closing_cost"]
+        daily_stats["queue_minutes"]    += info["queue_minutes"]
+        daily_stats["served"]           += info["served"]
+        daily_stats["balked"]           += info["balked"]
+        daily_stats["total_staff"]      += info["staff"]
+        
+        
+        # Ckeching if the queue has reached it limit and customers leave
+        if info["balked"] > 0: 
+            daily_stats["blocks_at_max_queue"] += 1 
+        
+        # Last block, save the amount of customers that is still in the queue
+        if terminated: 
+            daily_stats["remaining_queue"] = info["queue"]
+        
+        # Increase the blocks counter for each block
+        daily_stats["total_blocks"] +=1
+        
+        # move to the next state
+        state = next_state
+    
+    # Calculate the avg staff under the day 
+    daily_stats["average_staff"] = daily_stats["total_staff"] / daily_stats["total_blocks"]
+    
+    return daily_stats
+
+# runs the policy over all seeds and for every seed it x episodes times
+def eval_policy (env, policy): 
+    
+    all_days = [] 
+    
+    for seed in config.EVAL_SEEDS: 
+        for episode in range(config.EVALUATION_EPISODES): 
+            # Just the first episode gets seed  =s
+            if episode == 0: 
+                day = run_a_day(env, policy, seed=seed)
+            else: 
+                day = run_a_day(env, policy, seed=None)
+                
+            all_days.append(day) 
+    
+    return all_days
+
+# Take a list wih dicts for every day containing info and calculates the average and standard deviation
+def summarize(days):
+    summary = {}
+    
+    keys = days[0].keys()
+    for key in keys:
+        # get the value from all the days
+        values =  [day[key] for day in days]
+        
+        # Calculate the average and standard deviation
+        summary[f"{key}_mean"]  = np.mean(values)
+        summary[f"{key}_std"]   = np.std(values)
+    
+    # Calculate average time in the system per customer for the entire period
+    total_q_mins                = sum(day["queue_minutes"] for day in days)
+    total_customers_entered     = sum(day["served"] + day["remaining_queue"] for day in days)
+    
+    if total_customers_entered > 0:
+        summary["averge_time_per_customer"] =( total_q_mins / total_customers_entered) +1 
+    else:
+        summary["averge_time_per_customer"] = 0.0
+    return summary
+
+# AI 
+if __name__ == "__main__":
+    env = CoffeeShop() 
+    
+    policies = [
+        ("Always 1 staff", base_one_staff),
+        ("Always 6 staff", base_six_staff),
+        ("Threshold (k=3)", base_threshold),
+        ("Predefined schedule", base_schedule),
+    ]
+    
+    print("\n==== EVALUATION OF BASELINES ====")
+    print(f"Run every policy i {len(config.EVAL_SEEDS) * config.EVALUATION_EPISODES} days.")
+    print("------------------------------------------------------------------------------------------------------------------------")
+    print(f"{'Policy':<15} | {'Cost (kr)':<20} | {'Time/customer (min)':<15} | {'Lost':<10} | {'Full queue (%)'}")
+    print("------------------------------------------------------------------------------------------------------------------------")
+    
+    for policy_name, policy_function in policies: 
+        # run evaluatin 
+        days_data = eval_policy(env, policy_function)
+        
+        # summarize the data
+        stats = summarize(days_data)
+        
+        cost_str = f"{stats['total_cost_mean']:,.0f} ± {stats['total_cost_std']:.0f}"
+        time_str = f"{stats['averge_time_per_customer']:.1f}"
+        balked_str = f"{stats['balked_mean']:.1f}"
+        
+        # Andel av blocken under dagen där kön var på max
+        full_queue_pct = (stats['blocks_at_max_queue_mean'] / config.NUM_BLOCKS) * 100
+        pct_str = f"{full_queue_pct:.1f}%"
+        
+        # Skriv ut raden
+        print(f"{policy_name:<15} | {cost_str:<20} | {time_str:<15} | {balked_str:<10} | {pct_str}")
+        
+    print(f"{'-'*85}\n")
