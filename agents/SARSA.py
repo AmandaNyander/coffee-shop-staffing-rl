@@ -1,47 +1,69 @@
 import numpy as np
-def run_sarsa(environment, num_episodes, alpha, gamma, epsilon, epsilon_decay, min_epsilon):
-    num_states = environment.observation_space.n
-    num_actions = environment.action_space.n
-    Q_table = np.zeros((num_states, num_actions))
+import config
+from agents.policy import epsilon_greedy
 
-    for episode in range(num_episodes):
+def train_sarsa(env,
+    seed: int = 42,
+    alpha: float = config.ALPHA,
+    gamma: float = config.GAMMA,
+    epsilon_start: float = config.EPSILON_START,
+    epsilon_min: float = config.EPSILON_MIN,
+    epsilon_decay: float = config.EPSILON_DECAY,
+    episodes: int = config.EPISODES,
+    initial_q_value: float = config.INITIAL_Q_VALUE):
 
-        current_state, _ = environment.reset()
-        is_terminal = False
+    rng = np.random.default_rng(seed)
+    
+    q_table = np.full((config.NUM_STATES, config.NUM_ACTIONS), initial_q_value, dtype=np.float64)
+    visit_count = np.zeros((config.NUM_STATES, config.NUM_ACTIONS), dtype=np.int64)
+    
+    daily_costs = []
+    epsilon_history = []
+    epsilon = epsilon_start
 
-        random_draw = np.random.rand()
+    for episode in range(episodes):
 
-        if random_draw < epsilon:
-            current_action = environment.action_space.sample()
+        if episode == 0:
+            current_state, _ = env.reset(seed=seed)
         else:
-            current_action = np.argmax(Q_table[current_state])
+            current_state, _ = env.reset()
 
-        while not is_terminal:
+        terminated = False
+        truncated = False
+        total_reward = 0.0
 
-            next_state, reward, terminated, truncated, _ = environment.step(current_action)
-            is_terminal = terminated or truncated
+        current_action = epsilon_greedy(q_table[current_state], epsilon, rng)
 
-            random_draw = np.random.rand()
+        while not (terminated or truncated):
+            visit_count[current_state, current_action] += 1
 
-            if random_draw < epsilon:
-                next_action = environment.action_space.sample()
-            else:
-                next_action = np.argmax(Q_table[next_state])
+            next_state, reward, terminated, truncated, _ = env.step(current_action)
+            total_reward += reward
 
-            if is_terminal:
+            if terminated or truncated:
                 td_target = reward
             else:
-                next_q = Q_table[next_state][next_action]
-                td_target = reward + (gamma * next_q)
+                # Välj nästa handling endast om episoden INTE är slut
+                next_action = epsilon_greedy(q_table[next_state], epsilon, rng)
+                next_q = q_table[next_state, next_action]
+                td_target = reward + gamma * next_q
 
-            current_q = Q_table[current_state][current_action]
-            td_error = td_target - current_q
-
-            Q_table[current_state][current_action] = current_q + (alpha * td_error)
+            current_q = q_table[current_state, current_action]
+            q_table[current_state, current_action] = current_q + alpha * (td_target - current_q)
 
             current_state = next_state
-            current_action = next_action
+            if not (terminated or truncated):
+                current_action = next_action
 
-        epsilon = max(min_epsilon, epsilon * epsilon_decay)
+        daily_costs.append(-total_reward)
+        epsilon_history.append(epsilon)
 
-    return Q_table
+        epsilon = max(epsilon_min, epsilon * epsilon_decay)
+
+    logs = {
+        "daily_costs": daily_costs,
+        "epsilon_history": epsilon_history,
+        "visit_count": visit_count
+    }
+
+    return q_table, logs

@@ -1,40 +1,67 @@
 import numpy as np
+import config
+from agents.policy import epsilon_greedy
 
-def q_learning(environment, num_episodes, alpha, gamma, epsilon, epsilon_decay, min_epsilon):
-    num_states = environment.observation_space.n
-    num_actions = environment.action_space.n
-    Q_table = np.zeros((num_states, num_actions))
+def train_q_learning(
+    env,
+    seed: int = 42,
+    alpha: float = config.ALPHA,
+    gamma: float = config.GAMMA,
+    epsilon_start: float = config.EPSILON_START,
+    epsilon_min: float = config.EPSILON_MIN,
+    epsilon_decay: float = config.EPSILON_DECAY,
+    episodes: int = config.EPISODES,
+    initial_q_value: float = config.INITIAL_Q_VALUE):
 
-    for episode in range(num_episodes ):
+    rng = np.random.default_rng(seed)
 
-        current_state, _ = environment.reset()
-        is_terminal = False
+    q_table = np.full((config.NUM_STATES, config.NUM_ACTIONS), initial_q_value, dtype=np.float64)
+    visit_count = np.zeros((config.NUM_STATES, config.NUM_ACTIONS), dtype=np.int64)
 
-        while not is_terminal:
+    daily_costs = []
+    epsilon_history = []
+    epsilon = epsilon_start
 
-            random_draw = np.random.rand()
+    for episode in range(episodes):
 
-            if random_draw < epsilon:
-                selected_action = environment.action_space.sample()
-            else:
-                selected_action = np.argmax(Q_table[current_state])
+        if episode == 0:
+            current_state, _ = env.reset(seed=seed)
+        else:
+            current_state, _ = env.reset()
 
-            next_state, reward, terminated, truncated, _ = environment.step(selected_action)
-            is_terminal = terminated or truncated
+        terminated = False
+        truncated = False
+        total_reward = 0.0
 
-            if is_terminal:
+        while not (terminated or truncated):
+
+            action = epsilon_greedy(q_table[current_state], epsilon, rng)
+
+            visit_count[current_state, action] += 1
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            total_reward += reward
+
+            if terminated or truncated:
                 td_target = reward
             else:
-                max_future_q = np.max(Q_table[next_state])
+                max_future_q = np.max(q_table[next_state])
                 td_target = reward + (gamma * max_future_q)
 
-            current_q = Q_table[current_state][selected_action]
-            td_error = td_target - current_q
-
-            Q_table[current_state][selected_action] = current_q + (alpha * td_error)
+            current_q = q_table[current_state, action]
+            q_table[current_state, action] = current_q + (alpha * (td_target - current_q))
 
             current_state = next_state
 
-        epsilon = max(min_epsilon, epsilon * epsilon_decay)
+        daily_costs.append(-total_reward)
+        epsilon_history.append(epsilon)
 
-    return Q_table
+        epsilon = max(epsilon_min, epsilon * epsilon_decay)
+
+    logs = {
+        "daily_costs": daily_costs,
+        "epsilon_history": epsilon_history,
+        "visit_count": visit_count
+    }
+
+    return q_table, logs
