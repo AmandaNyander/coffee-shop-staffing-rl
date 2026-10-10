@@ -31,7 +31,7 @@ Ordning:
 2. testerna (kör alltid 1 och alltid 6) 
 3. baselines (DONE)
 4. Agenterna (Rebecca) 
-5. train.py och evaluate.py 
+5. train.py (NOPE) och evaluate.py (DONE))
 6. Grafer 
 7. tuning
 
