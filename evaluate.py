@@ -22,7 +22,7 @@ def run_a_day(env, policy, seed = None):
         "served"                : 0,
         "remaining_queue"       : 0,
         "total_staff"           : 0,
-        "blocks_at_max_queue"   : 0,
+        "blocks_with_balking"   : 0,
         "total_blocks"          : 0,
         "average_staff"         : 0.0
     }
@@ -48,7 +48,7 @@ def run_a_day(env, policy, seed = None):
         
         # Ckeching if the queue has reached it limit and customers leave
         if info["balked"] > 0: 
-            daily_stats["blocks_at_max_queue"] += 1 
+            daily_stats["blocks_with_balking"] += 1 
         
         # Last block, save the amount of customers that is still in the queue
         if terminated: 
@@ -100,9 +100,9 @@ def summarize(days):
     total_customers_entered     = sum(day["served"] + day["remaining_queue"] for day in days)
     
     if total_customers_entered > 0:
-        summary["averge_time_per_customer"] =( total_q_mins / total_customers_entered) +1 
+        summary["average_time_per_customer"] =( total_q_mins / total_customers_entered) +1  # +1 för kunder som betjänas samma minut
     else:
-        summary["averge_time_per_customer"] = 0.0
+        summary["average_time_per_customer"] = 0.0
     return summary
 
 # AI 
@@ -130,11 +130,11 @@ if __name__ == "__main__":
         stats = summarize(days_data)
         
         cost_str = f"{stats['total_cost_mean']:,.0f} ± {stats['total_cost_std']:.0f}"
-        time_str = f"{stats['averge_time_per_customer']:.1f}"
+        time_str = f"{stats['average_time_per_customer']:.1f}"
         balked_str = f"{stats['balked_mean']:.1f}"
         
         # Andel av blocken under dagen där kön var på max
-        full_queue_pct = (stats['blocks_at_max_queue_mean'] / config.NUM_BLOCKS) * 100
+        full_queue_pct = (stats['blocks_with_balking_mean'] / config.NUM_BLOCKS) * 100
         pct_str = f"{full_queue_pct:.1f}%"
         
         # Skriv ut raden
