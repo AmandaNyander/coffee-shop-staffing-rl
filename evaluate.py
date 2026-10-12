@@ -3,6 +3,8 @@ import numpy as np
 import config
 from env.coffee_shop_env import CoffeeShop
 from baselines import (base_one_staff, base_six_staff, base_threshold, base_schedule, schedule_actions )
+import os
+from agents.policy import greedy_policy
 
 # Runs a complete day (72 blocks) of a choosen policy and returns all the stats of that day
 def run_a_day(env, policy, seed = None): 
@@ -66,12 +68,12 @@ def run_a_day(env, policy, seed = None):
     return daily_stats
 
 # runs the policy over all seeds and for every seed it x episodes times
-def eval_policy (env, policy): 
+def eval_policy (env, policy, seeds = config.EVAL_SEEDS, days_per_seed = config.EVALUATION_EPISODES): 
     
     all_days = [] 
     
-    for seed in config.EVAL_SEEDS: 
-        for episode in range(config.EVALUATION_EPISODES): 
+    for seed in seeds: 
+        for episode in range(days_per_seed): 
             # Just the first episode gets seed  =s
             if episode == 0: 
                 day = run_a_day(env, policy, seed=seed)
@@ -116,11 +118,7 @@ if __name__ == "__main__":
         ("Predefined schedule", base_schedule),
     ]
     
-    print("\n==== EVALUATION OF BASELINES ====")
-    print(f"Run every policy i {len(config.EVAL_SEEDS) * config.EVALUATION_EPISODES} days.")
-    print("------------------------------------------------------------------------------------------------------------------------")
-    print(f"{'Policy':<15} | {'Cost (kr)':<20} | {'Time/customer (min)':<15} | {'Lost':<10} | {'Full queue (%)'}")
-    print("------------------------------------------------------------------------------------------------------------------------")
+    
     
     for policy_name, policy_function in policies: 
         # run evaluatin 
@@ -141,3 +139,52 @@ if __name__ == "__main__":
         print(f"{policy_name:<15} | {cost_str:<20} | {time_str:<15} | {balked_str:<10} | {pct_str}")
         
     print(f"{'-'*85}\n")
+    
+    # Gamma list for policies
+    gammas = [1.0, 0.95]
+    algorithms = [("q_learning", "Q-learning"), ("sarsa", "SARSA")]
+    
+    for algorithm_file, algorithm_display in algorithms:
+        for gamma in gammas:
+            for seed in config.TRAIN_SEEDS:
+                filename = f"results/{algorithm_file}_g{gamma}_s{seed}.npz"
+                
+                if os.path.exists(filename): 
+                    # Load the data and create the policy 
+                    data = np.load(filename) 
+                    q_table = data["q_table"]
+                    agent = greedy_policy(q_table)
+                    
+                    name = f"{algorithm_display} y={gamma} s{seed}"
+                    
+                    # Put in the same list as the baselines 
+                    policies.append((name, agent))
+    
+    print("\n==== EVALUATION OF BASELINES AND AGENTS ====")
+    print(f"Run every policy i {len(config.EVAL_SEEDS) * config.EVALUATION_EPISODES} days.")
+    print("------------------------------------------------------------------------------------------------------------------------")
+    print(f"{'Policy':<25} | {'Cost (kr)':<20} | {'Time/customer (min)':<15} | {'Lost':<10} | {'Full queue (%)'}")
+    print("------------------------------------------------------------------------------------------------------------------------")
+    
+    for policy, policy_function, in policies: 
+        # evaluation 
+        days_data = eval_policy(env, policy_function)
+        
+        # Summary of the data 
+        stats = summarize(days_data)
+        
+        cost_string = f"{stats['total_cost_mean']:,.0f} ± {stats['total_cost_std']:.0f}"
+        
+        time_string = f"{stats['average_time_per_customer']:.1f}"
+        
+        balked_string = f"{stats['balked_mean']:.1f}"
+        
+        # Procentage in queue
+        queue_full = (stats['blocks_with_balking_mean'] / config.NUM_BLOCKS) * 100 
+        procent_string = f"{queue_full:.1f}%"
+        
+        print(f"{policy:<25} | {cost_string:<20} | {time_string:<15} | {balked_string:<10} | {procent_string}")
+        
+        
+    
+    

@@ -55,6 +55,12 @@ BLOCKS_PER_HOUR = 60 // DECISION_INTERVAL_MIN
 TARGET_EPISODES             = 0.7 * EPISODES
 EPSILON_DECAY               = (EPSILON_MIN / EPSILON_START) ** (1.0 / TARGET_EPISODES)
 
+# Tuning 
+TUNING_SEEDS                = [201, 202, 203]
+TUNING_EPISODES             = 100
+
+
+
 
 # Validation 
 assert len (LAMBDA) == HOURS_OPEN, "LAMBDA must have exakt one value per open hour"

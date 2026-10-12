@@ -30,8 +30,8 @@ Ordning:
 1. config.py och miljön (DONE)
 2. testerna (kör alltid 1 och alltid 6)  (Done) 
 3. baselines (DONE)
-4. Agenterna (Rebecca) policy (Done)  
-5. train.py (NOPE) och evaluate.py (DONE)
+4. Agenterna (Done)  
+5. train.py (DONE) och evaluate.py (DONE)
 6. Grafer 
 7. tuning
 
