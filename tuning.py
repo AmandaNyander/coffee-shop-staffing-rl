@@ -63,3 +63,74 @@ def save_results(rows):
         dictonary_writer.writerows(rows)
     print(f"\nSaved al results to {filename}")
     
+if __name__ == "__main__": 
+    algorithms          = [("Q-learing", train_q_learning), ("SARSA", train_sarsa)]
+    
+    # Use the first ssed for consistency
+    tuning_seed         = config.TRAIN_SEEDS[0] 
+    results             = []
+    best_cost           = float('inf') # Positive infinite number
+    best_configuration  = None
+    
+    print("---- Starting Tuning ----")
+    test_gammas         = [0.9, 0.95, 0.99, 1.0]
+    first_step_alpha    = 0.1 
+    first_step_episodes = 25000
+    print("\n---- First we search for the best gamma value ----")
+    best_gamma_per_algorthim = {}
+    for algorithm_name, algorithm_function in algorithms: 
+        best_gamma_cost = float('inf')
+        
+        for gamma in test_gammas: 
+            result = run_config(algorithm_name, algorithm_function, gamma=gamma, alpha=first_step_alpha, episodes=first_step_episodes, seed=tuning_seed)
+            results.append(result)
+            print(f"[{algorithm_name}] Gamma = {gamma} / Cost: {result['Mean_cost']:,.0f} / Time: {result['Training_time']}s")
+            
+            # Save the best gamma for the given algorithm 
+            if result['Mean_cost'] < best_gamma_cost: 
+                best_gamma_cost = result['Mean_cost']
+                best_gamma_per_algorthim[algorithm_name] = gamma
+    save_results(results)
+    
+    test_alphas = [0.05, 0.1, 0.2]        
+    print("\n--- Secondly we search for the best alpha with the best gamma ---")
+    best_alpha_per_algorithm = {}
+    for algorithm_name, algorithm_function in algorithms: 
+        gamma_best  = best_gamma_per_algorthim[algorithm_name]
+        best_alpha_cost = float('inf')
+        
+        for alpha in test_alphas: 
+            # Skip the run that we already did in the first step 
+            if alpha == 0.1:  
+                for r in results: 
+                    if r['Algorithm']== algorithm_name and r['Gamma'] == gamma_best and r['Alpha'] == 0.1: 
+                        cost = r['Mean_cost']
+                        break
+            else:
+                result = run_config(algorithm_name, algorithm_function, gamma= gamma_best, alpha=alpha, episodes=first_step_episodes, seed=tuning_seed)
+                results.append(result)
+                cost = result['Mean_cost']
+            
+            print(f"[{algorithm_name}] Gamma ={gamma_best}, Alpha = {alpha} / Cost: {cost:,.0f}")
+            
+            # The absolut best combination 
+            if cost < best_cost: 
+                best_cost = cost
+                best_configuration = {"algorithm": algorithm_name, "algorithm_function": algorithm_function, "gamma": gamma_best, "alpha": alpha}
+    
+    # last tuning step with 50 000 epsidoes, now when we know the best combination 
+    last_step_episode = 50000
+    print(f"\n --- Last step run the best combination of gamma and alpha. {best_configuration['algorithm']}, g={best_configuration['gamma']}, a = {best_configuration['alpha']} with {last_step_episode} episodes ---")
+    
+    final_result = run_config(algorithm_name=best_configuration['algorithm'] + " 50 000", train_function=best_configuration['algorithm_function'], gamma=best_configuration['gamma'], alpha=best_configuration['alpha'], episodes=last_step_episode, seed=tuning_seed)
+    
+    results.append(final_result)
+    print(f"[{final_result['Algorithm']}] Cost : {final_result['Mean_cost']:,.0f} / Time: {final_result['Training_time']}s")
+    
+    # Save everything
+    save_results(results)
+    print("--- Tuning is done")
+    
+    
+    
+    

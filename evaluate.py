@@ -107,7 +107,7 @@ def summarize(days):
         summary["average_time_per_customer"] = 0.0
     return summary
 
-# AI 
+
 if __name__ == "__main__":
     env = CoffeeShop() 
     
