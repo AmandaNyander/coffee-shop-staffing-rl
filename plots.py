@@ -122,6 +122,98 @@ def plot_single_map(q_table, visit_count, ax, map_title):
 
 def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits):
 
-def run_day_trace(policy_fn, seed_val):
+    #plot side by side policy maps for q-learning and sarsa
+
+    fig, (ax1, ax2) = plt.subplot(1,2, figsize=(14,6))
+
+    im1 = plot_single_map(ql_q_table, ql_visits, ax1, "Q-learning policy map")
+    plot_single_map(sarsa_q_table, sarsa_visits, ax2, "SARSA policy map")
+
+    cbar = fig.colorbar(im1, ax=[ax1, ax2], orientation="vertical", fraction=0.02, pad=0.04)
+    cbar.set_label("active baristas (1-6)")
+    cbar.set_ticks(range(1,7))
+
+    plt.tight_layout()
+    os.makedirs("results", exist_ok=True)
+    plt.savefig("results/policy_maps.png", dpi=300)
+    plt.close()
+    print("Saved: results/policy_maps.png")
+
+
+def run_day_trace(policy_fn, seed_val=42):
+
+    #executes one full episode for a given policy and records queue and staffing history
+
+    env = CoffeeShop()
+    state, info = env.reset(seed=seed_val)
+
+    queue_history = []
+    staff_history = []
+    terminated = False
+
+    while not terminated:
+        action = policy_fn(state)
+        next_state, reward, terminated, truncated, info = env.step(action)
+
+        queue_history.append(info['queue'])
+        staff_history.append(info['staff'])
+
+        state = next_state
+
+        return queue_history, staff_history
+
 
 def plot_day_detail(agent_q_table, eval_seed=42):
+
+    #plots queue lenght and staffing level across a single day comparing the agent to the fixed schedule
+
+    agent_policy_fn = greedy_policy(agent_q_table)
+
+    agent_queue, agent_staff = run_day_trace(agent_policy_fn, eval_seed)
+    base_queue, base_staff = run_day_trace(base_schedule, eval_seed)
+
+    time_blocks_x = np.arange(config.NUM_BLOCKS)
+
+    fig, (top_ax, bottom_ax) = plt.subplot(2, 1, figsize=(12, 8), sharex=True)
+
+    top_ax.plot(time_blocks_x, agent_queue, label="Agent", color="blue", linewidth=2)
+    top_ax.plot(time_blocks_x, base_queue, label="Fixed Schedule", color="orange", linestyle="--", linewidth=1.8)
+    top_ax.set_ylabel("Queue Length (customers)")
+    top_ax.set_title(f"Single Day Trace Comparison (Seed {eval_seed})")
+    top_ax.legend(loc="upper right")
+    top_ax.grid(True, linestyle=":", alpha=0.6)
+
+    bottom_ax.step(time_blocks_x, agent_staff, where='post', label="Agent", color="blue", linewidth=2)
+    bottom_ax.step(time_blocks_x, base_staff, where='post', label="Fixed Schedule", color="orange", linestyle="--", linewidth=1.8)
+    bottom_ax.set_ylabel("Active Baristas")
+    bottom_ax.set_xlabel("Time of Day")
+    bottom_ax.set_yticks(range(1, 7))
+    bottom_ax.legend(loc="upper right")
+    bottom_ax.grid(True, linestyle=":", alpha=0.6)
+
+    time_tick_positions = [0, 18, 36, 54, 71]
+    time_tick_labels = ["07:00", "10:00", "13:00", "16:00", "19:00"]
+    bottom_ax.set_xticks(time_tick_positions)
+    bottom_ax.set_xticklabels(time_tick_labels)
+
+    plt.tight_layout()
+    os.makedirs("results", exist_ok=True)
+    plt.savefig("results/day_detail.png", dpi=300)
+    plt.close()
+    print("Saved: results/day_detail.png")
+
+if __name__ == "__main__":
+
+    #plot all plots
+    print("--- Generating Project Plots ---")
+
+    plot_learning_curves(gamma_value=config.GAMMA)
+
+    _, ql_q_table, ql_visits = load_runs("q_learning", config.GAMMA)
+    _, sarsa_q_table, sarsa_visits = load_runs("sarsa", config.GAMMA)
+
+    plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits)
+
+    plot_day_detail(ql_q_table, eval_seed=42)
+
+    print("--- All plots generated successfully in results/ ---")
