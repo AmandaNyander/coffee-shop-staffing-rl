@@ -2,7 +2,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 import config
-from env.coffee_shop_env import CoffeeShop
+from env.coffee_shop_env import CoffeeShop, encode_state
 from baselines import base_schedule
 from evaluate import eval_policy, summarize
 from agents.policy import greedy_policy
@@ -87,31 +87,38 @@ def plot_learning_curves(gamma_value=config.GAMMA, window=500):
 def plot_single_map(q_table, visit_count, ax, map_title):
 
     action_grid = np.zeros((config.NUM_QUEUE_STATES, config.NUM_BLOCKS))
-    unvisited_mask = create_zeros_matrix(row=21, cols=72, type=boolean)
+    unvisited_mask = np.zeros((config.NUM_QUEUE_STATES, config.NUM_BLOCKS), dtype=bool)
 
-    for block_t in range(0,71):
-        for queue_q in range(0,20):
+    for block_t in range(config.NUM_BLOCKS):
+        for queue_q in range(config.NUM_QUEUE_STATES):
             state_code = encode_state(block_t, queue_q)
 
-            best_action = argmax_index(q_table[state_code])
+            best_action = np.argmax(q_table[state_code])
             action_grid[queue_q, block_t] = best_action + 1
 
-            total_visits = sum_elements(visit_count[state_code])
-            if total_visits < 10:
+            if np.sum(visit_count[state_code]) < 10:
                 unvisited_mask[queue_q, block_t] = True
 
     # display action heatmap
-    heatmap = subplot_ax.imshow(action_grid, origin='lower', aspect='auto', cmap='Viridis', vmin=1, vmax=6)
+    im = ax.imshow(action_grid, origin='lower', aspect='auto', cmap='Viridis', vmin=1, vmax=6)
 
     # overlay semi transparent grey mask over low-visited states
-    subplot_ax.imshow(unvisited_mask, origin='lower', aspect='auto', cmap='Greys', alpha=0.5)
+    ax.imshow(np.ma.masked_where(~unvisited_mask, unvisited_mask), origin='lower', aspect='auto',
+              cmap='Greys', alpha=0.5, vmin=0, vmax=1)
 
     # format X ticks with actual time of day
-    time_tick_positions = [0, 18, 36, 54. 71]
+    time_tick_positions = [0, 18, 36, 54, 71]
     time_tick_labels = ["07:00", "10:00", "13:00", "16:00", "19:00"]
-    subplot_ax.set_xticks(time_tick_positions, labels=time_tick_labels)
 
+    ax.set_xticks(time_tick_positions)
+    ax.set_xticklabels(time_tick_labels)
+    ax.set_yticks([0, 5, 10, 15, 20])
 
+    ax.set_xlabel("Time of Day")
+    ax.set_ylabel("Oueue Length (q)")
+    ax.set_title(map_title)
+
+    return im
 
 def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits):
 
