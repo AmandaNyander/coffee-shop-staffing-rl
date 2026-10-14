@@ -25,14 +25,14 @@ def load_runs(algorithm_name, gamma_value):
     for seed in config.TRAIN_SEEDS: 
         filename = f"results/{algorithm_name}_g{gamma_value}_s{seed}.npz"
         if not os.path.exists(filename):
-            raise FileExistsError(f"Result file not found; {filename}. Please run train.py first")
+            raise FileNotFoundError(f"Result file not found; {filename}. Please run train.py first")
 
         data = np.load(filename)
-        all_costs.extend(data['daily_costs'])
+        all_costs.append(list(data['daily_costs']))
         last_q_table = data['q_table']
         last_visit_count = data['visit_count']
 
-    return np.array(all_costs), last_q_table, last_visit_count
+    return all_costs, last_q_table, last_visit_count
 
 def plot_learning_curves(gamma_value=config.GAMMA, window=500):
 
@@ -44,12 +44,9 @@ def plot_learning_curves(gamma_value=config.GAMMA, window=500):
     schedule_stats = summarize(schedule_data)
     baseline_cost = schedule_stats['total_cost_mean']
 
-   
-    for seed_run in ql_costs:
-        ql_smoothed = moving_average(seed_run, window)
 
-    for seed_run in sarsa_costs:
-        sarsa_smoothed = moving_average(seed_run, window)
+    ql_smoothed = [moving_average(run, window) for run in ql_costs]
+    sarsa_smoothed = [moving_average(run, window) for run in sarsa_costs]
 
     ql_mean = np.mean(ql_smoothed, axis=0)
     ql_std = np.std(ql_smoothed, axis=0)
@@ -100,7 +97,7 @@ def plot_single_map(q_table, visit_count, ax, map_title):
                 unvisited_mask[queue_q, block_t] = True
 
     # display action heatmap
-    im = ax.imshow(action_grid, origin='lower', aspect='auto', cmap='Viridis', vmin=1, vmax=6)
+    im = ax.imshow(action_grid, origin='lower', aspect='auto', cmap='viridis', vmin=1, vmax=6)
 
     # overlay semi transparent grey mask over low-visited states
     ax.imshow(np.ma.masked_where(~unvisited_mask, unvisited_mask), origin='lower', aspect='auto',
@@ -124,7 +121,7 @@ def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits):
 
     #plot side by side policy maps for q-learning and sarsa
 
-    fig, (ax1, ax2) = plt.subplot(1,2, figsize=(14,6))
+    fig, (ax1, ax2) = plt.subplots(1,2, figsize=(14,6))
 
     im1 = plot_single_map(ql_q_table, ql_visits, ax1, "Q-learning policy map")
     plot_single_map(sarsa_q_table, sarsa_visits, ax2, "SARSA policy map")
@@ -133,9 +130,8 @@ def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits):
     cbar.set_label("active baristas (1-6)")
     cbar.set_ticks(range(1,7))
 
-    plt.tight_layout()
     os.makedirs("results", exist_ok=True)
-    plt.savefig("results/policy_maps.png", dpi=300)
+    plt.savefig("results/policy_maps.png", dpi=300, bbox_inches='tight')
     plt.close()
     print("Saved: results/policy_maps.png")
 
@@ -160,7 +156,7 @@ def run_day_trace(policy_fn, seed_val=42):
 
         state = next_state
 
-        return queue_history, staff_history
+    return queue_history, staff_history
 
 
 def plot_day_detail(agent_q_table, eval_seed=42):
@@ -174,7 +170,7 @@ def plot_day_detail(agent_q_table, eval_seed=42):
 
     time_blocks_x = np.arange(config.NUM_BLOCKS)
 
-    fig, (top_ax, bottom_ax) = plt.subplot(2, 1, figsize=(12, 8), sharex=True)
+    fig, (top_ax, bottom_ax) = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
 
     top_ax.plot(time_blocks_x, agent_queue, label="Agent", color="blue", linewidth=2)
     top_ax.plot(time_blocks_x, base_queue, label="Fixed Schedule", color="orange", linestyle="--", linewidth=1.8)
