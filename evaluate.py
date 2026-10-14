@@ -118,30 +118,8 @@ if __name__ == "__main__":
         ("Predefined schedule", base_schedule),
     ]
     
-    
-    
-    for policy_name, policy_function in policies: 
-        # run evaluatin 
-        days_data = eval_policy(env, policy_function)
-        
-        # summarize the data
-        stats = summarize(days_data)
-        
-        cost_str = f"{stats['total_cost_mean']:,.0f} ± {stats['total_cost_std']:.0f}"
-        time_str = f"{stats['average_time_per_customer']:.1f}"
-        balked_str = f"{stats['balked_mean']:.1f}"
-        
-        # Andel av blocken under dagen där kön var på max
-        full_queue_pct = (stats['blocks_with_balking_mean'] / config.NUM_BLOCKS) * 100
-        pct_str = f"{full_queue_pct:.1f}%"
-        
-        # Skriv ut raden
-        print(f"{policy_name:<15} | {cost_str:<20} | {time_str:<15} | {balked_str:<10} | {pct_str}")
-        
-    print(f"{'-'*85}\n")
-    
     # Gamma list for policies
-    gammas = [1.0, 0.95]
+    gammas = [1.0, config.GAMMA]
     algorithms = [("q_learning", "Q-learning"), ("sarsa", "SARSA")]
     
     for algorithm_file, algorithm_display in algorithms:
@@ -155,7 +133,7 @@ if __name__ == "__main__":
                     q_table = data["q_table"]
                     agent = greedy_policy(q_table)
                     
-                    name = f"{algorithm_display} y={gamma} s{seed}"
+                    name = f"{algorithm_display} g={gamma} s{seed}"
                     
                     # Put in the same list as the baselines 
                     policies.append((name, agent))
@@ -166,6 +144,8 @@ if __name__ == "__main__":
     print(f"{'Policy':<25} | {'Cost (kr)':<20} | {'Time/customer (min)':<15} | {'Lost':<10} | {'Full queue (%)'}")
     print("------------------------------------------------------------------------------------------------------------------------")
     
+    # Dictonary to save costs per algorithm and gamma 
+    aggregated_costs = {}
     for policy, policy_function, in policies: 
         # evaluation 
         days_data = eval_policy(env, policy_function)
@@ -184,6 +164,25 @@ if __name__ == "__main__":
         procent_string = f"{queue_full:.1f}%"
         
         print(f"{policy:<25} | {cost_string:<20} | {time_string:<15} | {balked_string:<10} | {procent_string}")
+        
+        # if there is something then s : for seed and "g=" for gamma, to not pickout baselines 
+        if " s" in policy and "g=" in policy: 
+            key= policy.rsplit(" s",1)[0]
+            if key not in aggregated_costs: 
+                aggregated_costs[key]= []
+            aggregated_costs[key].append(stats['total_cost_mean'])
+    print("-"*50 )
+    print("--- Aggregated agent performance ----")
+    print("----------------------------------------------------------")
+    print(f"{'Algorithm & Gamma':<25} | {'Aggregated Cost (Kr)'}")
+    print("----------------------------------------------------------")
+            
+    for key, costs in aggregated_costs.items(): 
+        mean = np.mean(costs)
+        std  = np.std(costs)
+        print(f"{key:<25} | {mean:,.0f} ± {std:.0f}")
+    print("----------------------------------------------------------")
+        
         
         
     

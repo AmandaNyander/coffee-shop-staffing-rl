@@ -6,6 +6,9 @@ from env.coffee_shop_env import CoffeeShop, encode_state
 from baselines import base_schedule
 from evaluate import eval_policy, summarize
 from agents.policy import greedy_policy
+import matplotlib.patches as pltpatches
+from matplotlib.colors import ListedColormap
+
 
 def moving_average(values, window = 500):
 
@@ -16,7 +19,7 @@ def moving_average(values, window = 500):
     weights = np.ones(window) / window
     return np.convolve(values, weights, mode='valid')
 
-def load_runs(algorithm_name, gamma_value):
+def load_runs(algorithm_name, gamma_value, target_seed):
 
     all_costs = []
     last_q_table = None
@@ -29,15 +32,18 @@ def load_runs(algorithm_name, gamma_value):
 
         data = np.load(filename)
         all_costs.append(list(data['daily_costs']))
-        last_q_table = data['q_table']
-        last_visit_count = data['visit_count']
+        
+        if seed == target_seed: 
+            
+            last_q_table = data['q_table']
+            last_visit_count = data['visit_count']
 
     return all_costs, last_q_table, last_visit_count
 
 def plot_learning_curves(gamma_value=config.GAMMA, window=500):
 
-    ql_costs, _, _ = load_runs("q_learning", gamma_value)
-    sarsa_costs, _, _ = load_runs("sarsa", gamma_value)
+    ql_costs, _, _ = load_runs("q_learning", gamma_value, config.TRAIN_SEEDS[0])
+    sarsa_costs, _, _ = load_runs("sarsa", gamma_value, config.TRAIN_SEEDS[0])
 
     env = CoffeeShop()
     schedule_data = eval_policy(env, base_schedule)
@@ -54,8 +60,7 @@ def plot_learning_curves(gamma_value=config.GAMMA, window=500):
     sarsa_mean = np.mean(sarsa_smoothed, axis=0)
     sarsa_std = np.std(sarsa_smoothed, axis=0)
 
-    episodes_x = np.arange(len(ql_mean))
-
+    episodes_x = np.arange(window, len(ql_mean) + window)
     plt.figure(figsize=(10,6))
 
     # Q learning line and shaded confidence band
@@ -74,12 +79,13 @@ def plot_learning_curves(gamma_value=config.GAMMA, window=500):
     plt.title(f"Learning curves: Q-Learning vs SARSA (gamma = {gamma_value})")
     plt.legend(loc="upper right")
     plt.grid(True, linestyle=":", alpha=0.6)
+    plt.ylim(11000,22000) # Makes sure that both graphs gets exakt same scale
     plt.tight_layout()
 
     os.makedirs("results", exist_ok=True)
-    plt.savefig("results/learning_curves.png", dpi=300)
+    plt.savefig(f"results/learning_curves_g{gamma_value}.png", dpi=300)
     plt.close()
-    print("Saved: results/learning_curves.png")
+    print(f"Saved: results/learning_curves_g{gamma_value}.png",)
 
 def plot_single_map(q_table, visit_count, ax, map_title):
 
@@ -93,38 +99,41 @@ def plot_single_map(q_table, visit_count, ax, map_title):
             best_action = np.argmax(q_table[state_code])
             action_grid[queue_q, block_t] = best_action + 1
 
-            if np.sum(visit_count[state_code]) < 10:
+            if np.sum(visit_count[state_code]) < config.MIN_VISITS:
                 unvisited_mask[queue_q, block_t] = True
 
     # display action heatmap
     im = ax.imshow(action_grid, origin='lower', aspect='auto', cmap='viridis', vmin=1, vmax=6)
 
     # overlay semi transparent grey mask over low-visited states
+    grey_cmap = ListedColormap(['lightgrey'])
     ax.imshow(np.ma.masked_where(~unvisited_mask, unvisited_mask), origin='lower', aspect='auto',
-              cmap='Greys', alpha=0.5, vmin=0, vmax=1)
+              cmap=grey_cmap, vmin=0, vmax=1)
 
+    unvisited_patch = pltpatches.Patch(color='lightgrey', label=f'<{config.MIN_VISITS} visits')
+    ax.legend(handles=[unvisited_patch], loc='upper left', fontsize='small')
     # format X ticks with actual time of day
     time_tick_positions = [0, 18, 36, 54, 71]
-    time_tick_labels = ["07:00", "10:00", "13:00", "16:00", "19:00"]
+    time_tick_labels = ["07:00", "10:00", "13:00", "16:00", "18:50"]
 
     ax.set_xticks(time_tick_positions)
     ax.set_xticklabels(time_tick_labels)
     ax.set_yticks([0, 5, 10, 15, 20])
 
     ax.set_xlabel("Time of Day")
-    ax.set_ylabel("Oueue Length (q)")
+    ax.set_ylabel("Queue Length (q)")
     ax.set_title(map_title)
 
     return im
 
-def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits):
+def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits, seed):
 
     #plot side by side policy maps for q-learning and sarsa
 
     fig, (ax1, ax2) = plt.subplots(1,2, figsize=(14,6))
 
-    im1 = plot_single_map(ql_q_table, ql_visits, ax1, "Q-learning policy map")
-    plot_single_map(sarsa_q_table, sarsa_visits, ax2, "SARSA policy map")
+    im1 = plot_single_map(ql_q_table, ql_visits, ax1, f"Q-learning policy map, seed: {seed}")
+    plot_single_map(sarsa_q_table, sarsa_visits, ax2, f"SARSA policy map, seed: {seed}")
 
     cbar = fig.colorbar(im1, ax=[ax1, ax2], orientation="vertical", fraction=0.02, pad=0.04)
     cbar.set_label("active baristas (1-6)")
@@ -136,7 +145,7 @@ def plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits):
     print("Saved: results/policy_maps.png")
 
 
-def run_day_trace(policy_fn, seed_val=42):
+def run_day_trace(policy_fn, seed_val):
 
     #executes one full episode for a given policy and records queue and staffing history
 
@@ -159,7 +168,7 @@ def run_day_trace(policy_fn, seed_val=42):
     return queue_history, staff_history
 
 
-def plot_day_detail(agent_q_table, eval_seed=42):
+def plot_day_detail(agent_q_table, eval_seed, algorithm_name, gamma, train_seed):
 
     #plots queue lenght and staffing level across a single day comparing the agent to the fixed schedule
 
@@ -175,7 +184,7 @@ def plot_day_detail(agent_q_table, eval_seed=42):
     top_ax.plot(time_blocks_x, agent_queue, label="Agent", color="blue", linewidth=2)
     top_ax.plot(time_blocks_x, base_queue, label="Fixed Schedule", color="orange", linestyle="--", linewidth=1.8)
     top_ax.set_ylabel("Queue Length (customers)")
-    top_ax.set_title(f"Single Day Trace Comparison (Seed {eval_seed})")
+    top_ax.set_title(f"Single Day Trace Comparison (Seed {eval_seed} | {algorithm_name.upper()}, gamma={gamma}, Train Seed: {train_seed} )")
     top_ax.legend(loc="upper right")
     top_ax.grid(True, linestyle=":", alpha=0.6)
 
@@ -184,11 +193,11 @@ def plot_day_detail(agent_q_table, eval_seed=42):
     bottom_ax.set_ylabel("Active Baristas")
     bottom_ax.set_xlabel("Time of Day")
     bottom_ax.set_yticks(range(1, 7))
-    bottom_ax.legend(loc="upper right")
+    bottom_ax.legend(loc="lower right")
     bottom_ax.grid(True, linestyle=":", alpha=0.6)
 
     time_tick_positions = [0, 18, 36, 54, 71]
-    time_tick_labels = ["07:00", "10:00", "13:00", "16:00", "19:00"]
+    time_tick_labels = ["07:00", "10:00", "13:00", "16:00", "18:50"]
     bottom_ax.set_xticks(time_tick_positions)
     bottom_ax.set_xticklabels(time_tick_labels)
 
@@ -203,13 +212,19 @@ if __name__ == "__main__":
     #plot all plots
     print("--- Generating Project Plots ---")
 
+    plot_learning_curves(gamma_value=1.0)
     plot_learning_curves(gamma_value=config.GAMMA)
 
-    _, ql_q_table, ql_visits = load_runs("q_learning", config.GAMMA)
-    _, sarsa_q_table, sarsa_visits = load_runs("sarsa", config.GAMMA)
+    # Choosing specific seeds 
+    target_train_seed   = config.TRAIN_SEEDS[0]
+    target_eval_seed    = config.EVAL_SEEDS[0]
+    target_gamma        = config.GAMMA
+    
+    _, ql_q_table, ql_visits = load_runs("q_learning", target_gamma, target_train_seed)
+    _, sarsa_q_table, sarsa_visits = load_runs("sarsa", target_gamma, target_train_seed)
 
-    plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits)
+    plot_policy_maps(ql_q_table, ql_visits, sarsa_q_table, sarsa_visits, seed=target_train_seed)
 
-    plot_day_detail(ql_q_table, eval_seed=42)
+    plot_day_detail(agent_q_table=sarsa_q_table, eval_seed=target_eval_seed, algorithm_name="sarsa",gamma=target_gamma, train_seed=target_train_seed)
 
     print("--- All plots generated successfully in results/ ---")

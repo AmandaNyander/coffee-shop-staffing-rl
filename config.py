@@ -23,19 +23,19 @@ START_QUEUE                 = 0
 
 
 # Cost weights in Sek (kr) 
-W_STAFF                     = 40.0 # The cost in kr per a staff per block
-W_WAIT                      = 2.0 # The cost (penalty) for each minute a customer waits in the queue and until it gets its order
+W_STAFF                     = 40.0  # The cost in kr per a staff per block
+W_WAIT                      = 2.0   # The cost (penalty) for each minute a customer waits in the queue and until it gets its order
 W_BALKING                   = 40.0  # The cost (penalty) for each customer that leaves 
 W_CLOSING                   = 40.0  # The cost (penalty) for each customer that is still in the café after closing hour
 
 # Trainings parameters (Q-learning and SARSA ) 
-ALPHA                       = 0.1 
-GAMMA                       = 1.0 
+ALPHA                       = 0.1   # Chosen after tuning
+GAMMA                       = 0.75  # Chosen after tuning
 EPSILON_START               = 1.0 
 EPSILON_MIN                 = 0.01
 EPISODES                    = 25000
 INITIAL_Q_VALUE             = 0.0
-EVALUATION_EPISODES         = 100 # Number of days to run in evaluate.py to obtain a stable average
+EVALUATION_EPISODES         = 100   # Number of days to run in evaluate.py to obtain a stable average
 # Seed for reproducibility
 TRAIN_SEEDS                 = (42, 123, 999)
 EVAL_SEEDS                  = (101, 102, 103, 104, 105)
@@ -59,7 +59,8 @@ EPSILON_DECAY               = (EPSILON_MIN / EPSILON_START) ** (1.0 / TARGET_EPI
 TUNING_SEEDS                = [201, 202, 203]
 TUNING_EPISODES             = 100
 
-
+# Plots 
+MIN_VISITS                  = 100 
 
 
 # Validation 

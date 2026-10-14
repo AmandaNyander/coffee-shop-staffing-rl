@@ -50,7 +50,7 @@ def save_run (algorithm_name, seed, gamma, q_table, logs):
 if __name__ == "__main__": 
     
     # testing with gamma = 0.95 and 1.0 
-    gammas = [1.0, 0.95]
+    gammas = [1.0, config.GAMMA]
     
     algorithms = [
         ("sarsa", train_sarsa),
