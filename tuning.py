@@ -8,7 +8,7 @@ from evaluate import eval_policy, summarize
 from agents.policy import greedy_policy
 from agents.Q_learning import train_q_learning
 from agents.SARSA import train_sarsa
-
+from baselines import base_one_staff, base_six_staff, base_threshold, base_schedule
 
 # Makes sure that epsilon reaches EPSILON_MIN after 70% of the episodes
 def compute_decay(episodes): 
@@ -64,6 +64,8 @@ def save_results(rows):
     print(f"\nSaved al results to {filename}")
     
 if __name__ == "__main__": 
+    
+    
     algorithms          = [("Q-learing", train_q_learning), ("SARSA", train_sarsa)]
     
     # Use the first ssed for consistency
@@ -72,8 +74,43 @@ if __name__ == "__main__":
     best_cost           = float('inf') # Positive infinite number
     best_configuration  = None
     
+    # Runing the baseline on Tuning days to make a comparision between the agents and the baseline schedule possible
+    print("\n ---- Evaluating Predefined Schedule on Tuning Days ----")
+    baseline_env = CoffeeShop() 
+    
+    # list with all the baselines 
+    baselines = [
+        ("Always 1 staff", base_one_staff),
+        ("Always 6 staff", base_six_staff),
+        ("Threshold (k=3)", base_threshold),
+        ("Predefined schedule", base_schedule)
+    ]
+    
+    # Run and evaulate each baseline, afterwards insert the results into the csv file 
+    for baseline_name, baseline_function in baselines: 
+        data = eval_policy(baseline_env, baseline_function, seeds=config.TUNING_SEEDS, days_per_seed=config.TUNING_EPISODES)
+        stats = summarize(data)
+        baseline_results = {
+            "Algorithm": f"Baseline: {baseline_name}",
+            "Gamma": "N/A",
+            "Alpha": "N/A",
+            "Episodes": 0,
+            "Seed": "N/A",
+            "Mean_cost": round(stats['total_cost_mean'], 2),
+            "STD_cost": round(stats['total_cost_std'], 2),
+            "Mean_Balked": round(stats['balked_mean'], 2),
+            "Training_time": 0.0
+        }        
+
+        # Save the result in the csv file with all the result data
+        results.append(baseline_results)
+        
+        print(f"[{baseline_name}] cost on tuning days is done and saved in the tuning.csv file")    
+
+    
+    
     print("---- Starting Tuning ----")
-    test_gammas         = [0.9, 0.95, 0.99, 1.0]
+    test_gammas         = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99, 1.0]
     first_step_alpha    = 0.1 
     first_step_episodes = 25000
     print("\n---- First we search for the best gamma value ----")
