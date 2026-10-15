@@ -48,7 +48,7 @@ def run_config(algorithm_name, train_function, gamma, alpha, episodes, seed):
     
     return results
 
-
+# This function saves all the results in the tuning.csv file
 def save_results(rows): 
     os.makedirs("results", exist_ok=True)
     filename = "results/tuning.csv"
@@ -66,17 +66,30 @@ def save_results(rows):
 if __name__ == "__main__": 
     
     
-    algorithms          = [("Q-learing", train_q_learning), ("SARSA", train_sarsa)]
+    algorithms                  = [("Q-learing", train_q_learning), ("SARSA", train_sarsa)]
     
     # Use the first ssed for consistency
-    tuning_seed         = config.TRAIN_SEEDS[0] 
-    results             = []
-    best_cost           = float('inf') # Positive infinite number
-    best_configuration  = None
+    tuning_seed                 = config.TRAIN_SEEDS[0] 
+    results                     = []
+    best_cost                   = float('inf') # Positive infinite number
+    best_configuration          = None
+    
+    # First step tuning variables to find the best gamma 
+    test_gammas                 = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99, 1.0]
+    first_step_alpha            = 0.1 
+    first_step_episodes         = 25000
+    best_gamma_per_algorthim    = {}
+    
+    # Second step tuning variables to find the best alpha using the the gamma of the first tuning 
+    best_alpha_per_algorithm    = {}
+    test_alphas                 = [0.05, 0.1, 0.2]
+    
+    # last tuning step with 50 000 epsidoes, now when we know the best combination 
+    last_step_episode           = 50000
     
     # Runing the baseline on Tuning days to make a comparision between the agents and the baseline schedule possible
     print("\n ---- Evaluating Predefined Schedule on Tuning Days ----")
-    baseline_env = CoffeeShop() 
+    baseline_env                = CoffeeShop() 
     
     # list with all the baselines 
     baselines = [
@@ -110,11 +123,7 @@ if __name__ == "__main__":
     
     
     print("---- Starting Tuning ----")
-    test_gammas         = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99, 1.0]
-    first_step_alpha    = 0.1 
-    first_step_episodes = 25000
     print("\n---- First we search for the best gamma value ----")
-    best_gamma_per_algorthim = {}
     for algorithm_name, algorithm_function in algorithms: 
         best_gamma_cost = float('inf')
         
@@ -128,10 +137,8 @@ if __name__ == "__main__":
                 best_gamma_cost = result['Mean_cost']
                 best_gamma_per_algorthim[algorithm_name] = gamma
     save_results(results)
-    
-    test_alphas = [0.05, 0.1, 0.2]        
+            
     print("\n--- Secondly we search for the best alpha with the best gamma ---")
-    best_alpha_per_algorithm = {}
     for algorithm_name, algorithm_function in algorithms: 
         gamma_best  = best_gamma_per_algorthim[algorithm_name]
         best_alpha_cost = float('inf')
@@ -155,8 +162,7 @@ if __name__ == "__main__":
                 best_cost = cost
                 best_configuration = {"algorithm": algorithm_name, "algorithm_function": algorithm_function, "gamma": gamma_best, "alpha": alpha}
     
-    # last tuning step with 50 000 epsidoes, now when we know the best combination 
-    last_step_episode = 50000
+    
     print(f"\n --- Last step run the best combination of gamma and alpha. {best_configuration['algorithm']}, g={best_configuration['gamma']}, a = {best_configuration['alpha']} with {last_step_episode} episodes ---")
     
     final_result = run_config(algorithm_name=best_configuration['algorithm'] + " 50 000", train_function=best_configuration['algorithm_function'], gamma=best_configuration['gamma'], alpha=best_configuration['alpha'], episodes=last_step_episode, seed=tuning_seed)
