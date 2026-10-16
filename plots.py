@@ -210,7 +210,7 @@ def plot_day_detail(agent_q_table, eval_seed, algorithm_name, gamma, train_seed)
 if __name__ == "__main__":
 
     #plot all plots
-    print("--- Generating Project Plots ---")
+    print("-------- Generating Project Plots ----------")
 
     plot_learning_curves(gamma_value=1.0)
     plot_learning_curves(gamma_value=config.GAMMA)
@@ -227,4 +227,4 @@ if __name__ == "__main__":
 
     plot_day_detail(agent_q_table=sarsa_q_table, eval_seed=target_eval_seed, algorithm_name="sarsa",gamma=target_gamma, train_seed=target_train_seed)
 
-    print("--- All plots generated successfully in results/ ---")
+    print("--------- All plots generated successfully in results/ ---------")
