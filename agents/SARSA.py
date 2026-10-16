@@ -3,14 +3,14 @@ import config
 from agents.policy import epsilon_greedy
 
 def train_sarsa(env,
-    seed: int = 42,
-    alpha: float = config.ALPHA,
-    gamma: float = config.GAMMA,
-    epsilon_start: float = config.EPSILON_START,
-    epsilon_min: float = config.EPSILON_MIN,
-    epsilon_decay: float = config.EPSILON_DECAY,
-    episodes: int = config.EPISODES,
-    initial_q_value: float = config.INITIAL_Q_VALUE):
+    seed = 42,
+    alpha = config.ALPHA,
+    gamma = config.GAMMA,
+    epsilon_start = config.EPSILON_START,
+    epsilon_min = config.EPSILON_MIN,
+    epsilon_decay = config.EPSILON_DECAY,
+    episodes = config.EPISODES,
+    initial_q_value = config.INITIAL_Q_VALUE):
 
     rng = np.random.default_rng(seed)
     
@@ -24,7 +24,7 @@ def train_sarsa(env,
     for episode in range(episodes):
 
         if episode == 0:
-            current_state, _ = env.reset(seed=seed)
+            current_state, _ = env.reset(seed)
         else:
             current_state, _ = env.reset()
 
