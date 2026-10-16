@@ -31,7 +31,7 @@ def run_a_day(env, policy, seed = None):
     
     while not terminated:
         # The policy (action) 
-        action = policy(state)
+        action                          = policy(state)
         
         # make the action 
         next_state, reward, terminated, truncated, info = env.step(action)
