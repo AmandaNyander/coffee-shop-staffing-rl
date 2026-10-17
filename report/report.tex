@@ -168,6 +168,21 @@
 
 \section{Results}
     % presentation of experimental results, including quantitative and qualitative analysis
+\subsection{Setup \& Evaluation Method}
+    To evaluate the reinforcement learning algorithms' ability to optimize staffing, Q-learning and SARSA were compared against four different baselines using $\gamma \in \{0.75, 1.0\}$ across three seeds per algorithm. 
+    All policies were evaluated over 500 separate test days (using seeds 101-105) that were kept completely separate from both training and tuning. The reported metrics include cost per day, time per customer, lost customers, and the proportion of time blocks with lost customers.  
+    Reported margins of error $\pm$ denote the standard deviation across days and seeds, respectively. 
+\subsection{Hyperparameter Tuning}
+    The hyperparameter tuning results are summarized in Table 1. Of the tested parameters, the choice of discount factor ($\gamma$) proved to have the greatest impact on performance. Performance was stable across $\gamma \in [0.7, 0.85]$ but deteriorated drastically at $\gamma \ge 0.95$, as reflected in both higher costs and increased number of lost customers. 
+    At $\gamma$ = 0.75, a learning rate of $\alpha$ = 0.1 yielded the lowest cost for both algorithms. While extending training to 50,000 episodes yielded a marginal improvement of approximately 32 kr, it doubled the computational training time (82 s compared to 41 s). Therefore, 25,000 episodes was selected. The tuning was conducted over 300 specific tuning days using seed 42, which explains why these figures differ slightly from the final evaluation results.
+\subsection{Learning Dynamics}
+    (Figur) Figure X illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stablize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
+    The confidence bands are narrow across all runs, indicating high reproducibility across training seeds. Notably, the reported training cost includes exploratory actions and therefore differs from pure evaluation performance.
+\subsection{Baseline Comparison}
+    The performance of all models and baselines across the 500 independent evaluation days is summarized in Table 2. Among the baselines, the scheduled baseline proved to be the strongest benchmark, achieving an average daily cost of 12,425 kr, an average waiting time of 3.2 minutes per customer, and 0.7 lost customers per day. In contrast, the static single-barista policy incurred the highest cost (42,649 kr/day) due to severe delays (29.1 minutes/customer) and 464.4 lost customers. A constant staffing of six baristas reduced the wait times (2.2 minutes) but remained costly at 19,368 kr/day. 
+    
+\subsection{Q-learning vs SARSA}
+\subsection{Analysis}
 \section{Discussion}
     % analysis of the results, comparison to existing work, and identification of limitations
 \section{Conclusion}
