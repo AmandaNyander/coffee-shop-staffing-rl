@@ -19,5 +19,5 @@
 \contentsline {subsection}{\numberline {4.5}Q-learning vs SARSA}{9}{}%
 \contentsline {subsection}{\numberline {4.6}Analysis}{10}{}%
 \contentsline {section}{\numberline {5}Discussion}{11}{}%
-\contentsline {section}{\numberline {6}Conclusion}{11}{}%
-\contentsline {section}{\numberline {A}Appendix}{13}{}%
+\contentsline {section}{\numberline {6}Conclusion}{12}{}%
+\contentsline {section}{\numberline {A}Appendix}{14}{}%

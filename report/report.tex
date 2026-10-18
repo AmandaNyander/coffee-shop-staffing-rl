@@ -311,7 +311,13 @@ The simulation environment and agent training workflow are implemented in Python
 
     \section{Discussion}
     % analysis of the results, comparison to existing work, and identification of limitations
-    The results show that both Q-kearning and SARSA can 
+    The results show that reinforcement learning can improve staffing decisions in the coffee shop enviorment.
+    Comparing predefined schedule, Q-learning and SARSA with $\gamma$ = 0.75, showed reduced average daily cost by around 2.8\% and 3.1\%.
+    Both also reduced customer time from 3.2 to 2.8 minutes while keeping customer losses at a low level. The improvement is moderate because the predfined schedule already follows hourly demand.
+    The learned policies seem to gain an advantage by also responding to the current queue length, especially when demand changes.
+
+    The discount factor, affected performance more than the choice of algorithm. Both Q-learning and SARSA performed reasonably worse with $\gamma$ = 1.0. One possible reason is that a lower discount factor makes learning easier by reducing the influence of uncertain future estimates.
+    However, the results do not confirm this explination. Since $\gamma$ = 1.0 mathces the goal of minimizing total daily cost, further experimenting is needed to explain why a lower discount factor performs better.
 
 \section{Conclusion}
     % summary of the project's findings and contributions

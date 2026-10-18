@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex report"] 1792343119.11291 "report.aux" "report.bbl" "report" 1792344898.10965 0
+["bibtex report"] 1792352887.9 "report.aux" "report.bbl" "report" 1792353017.62929 0
   "./references.bib" 1792341463 1189 b7eda4b7d48ac887cad5fa6c2204920b ""
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf-dist/bibtex/bst/base/ieeetr.bst" 1791430238 18361 1a00e58565e7f19bf2b3e1bfb82254ae ""
-  "report.aux" 1792344897 4157 a94428a8d1c6a1fdd2706710d7f9ccb9 "pdflatex"
+  "report.aux" 1792353017 4157 3f62f9cfe2768fa0cbe1e464ca887158 "pdflatex"
   (generated)
   "report.bbl"
   "report.blg"
   (rewritten before read)
-["pdflatex"] 1792344895.49852 "c:/Users/ghadi/OneDrive/Skrivbord/BigRL/report/report.tex" "report.pdf" "report" 1792344898.11059 0
+["pdflatex"] 1792353015.13612 "c:/Users/ghadi/OneDrive/Skrivbord/BigRL/report/report.tex" "report.pdf" "report" 1792353017.63035 0
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf-dist/fonts/enc/dvips/base/8r.enc" 1791430241 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf-dist/fonts/tfm/adobe/helvetic/phvb8r.tfm" 1791430248 4484 b828043cbd581d289d955903c1339981 ""
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf-dist/fonts/tfm/adobe/helvetic/phvb8t.tfm" 1791430248 6628 34c39492c0adc454c1c199922bba8363 ""
@@ -101,11 +101,11 @@
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1200.600pk" 1792343118 24132 653912612f5ee07251a3c7ffdf318e02 ""
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf-var/web2c/pdftex/pdflatex.fmt" 1792343059 2314301 b3ec6062cc0433dfe0deb6a2949c1d9a ""
   "c:/Users/ghadi/AppData/Roaming/TinyTeX/texmf.cnf" 1791430195 903 164c5b127cd0d6dc91abad2f62421ea2 ""
-  "c:/Users/ghadi/OneDrive/Skrivbord/BigRL/report/report.tex" 1792344895 27814 f4640604d013c839141bdfb160f785e5 ""
-  "report.aux" 1792344897 4157 a94428a8d1c6a1fdd2706710d7f9ccb9 "pdflatex"
-  "report.bbl" 1792343119 439 7f3a0285d914c5a5860a03146f238793 "bibtex report"
-  "report.tex" 1792344895 27814 f4640604d013c839141bdfb160f785e5 ""
-  "report.toc" 1792344897 1586 fb4491232e4a65b6ffff486e94f29af4 "pdflatex"
+  "c:/Users/ghadi/OneDrive/Skrivbord/BigRL/report/report.tex" 1792353014 28843 10972a38ee8d4da56691ed16fc392ece ""
+  "report.aux" 1792353017 4157 3f62f9cfe2768fa0cbe1e464ca887158 "pdflatex"
+  "report.bbl" 1792352888 439 7f3a0285d914c5a5860a03146f238793 "bibtex report"
+  "report.tex" 1792353014 28843 10972a38ee8d4da56691ed16fc392ece ""
+  "report.toc" 1792353017 1586 9a6fd432d1832e064e24ead4cd8a58ba "pdflatex"
   "resources/JTH-logo.pdf" 1792341463 17344 4ae927e67d1eef4f31bfc57921165f35 ""
   "resources/day_detail.png" 1792341463 364516 14bb71b3e2ed2c2c7bcf9dcfd841bc49 ""
   "resources/learning_curves_g0.75.png" 1792341463 239017 378f76206c92bf49c47d4a98cdb725a7 ""
