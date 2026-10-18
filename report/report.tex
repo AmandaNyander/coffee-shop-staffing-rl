@@ -266,8 +266,8 @@ The simulation environment and agent training workflow are implemented in Python
     The performance of all models and baselines across the 500 independent evaluation days is summarized in Table 2. Among the baselines, the schedule baseline proved to be the strongest benchmark, achieving an average daily cost of 12,425 kr, an average waiting time of 3.2 minutes per customer, and 0.7 lost customers per day. 
     In contrast, the static single-barista policy incurred the highest cost (42,649 kr/day) due to severe delays (29.1 minutes/customer) and 464.4 lost customers. A constant staffing of six baristas reduced the wait times (2.2 minutes) but remained costly at 19,368 kr/day. The threshold rule held an intermediate position with a daily cost of 16,684 kr. 
     
-    Both algorithms trained with $\gamma$= 0.75 outperformed all baselines. Compared to the schedule baseline, Q-learning and SARSA reduced the daily cost by 347 kr and 386 kr, respectively. They also improved the customer experience by reducing average waiting times to 2.8 minutes while maintaining a similarly low rate of lost customers ($\sim$0.6 - 0.7 per day). 
-    Furthermore, the performance was also more consistent, approximately 40\% lower variance between different days. In contrast, when the algorithms were trained with $\gamma$=1.0, performance dropped drastically, with costs rising to 15,900 - 16,200 kr and 23 to 26 lost customers per day.
+    Both algorithms trained with $\gamma$ = 0.75 outperformed all baselines. Compared to the schedule baseline, Q-learning and SARSA reduced the daily cost by 347 kr and 386 kr, respectively. They also improved the customer experience by reducing average waiting times to 2.8 minutes while maintaining a similarly low rate of lost customers ($\sim$ 0.6 - 0.7 per day). 
+    Furthermore, the performance was also more consistent, approximately 40\% lower variance between different days. In contrast, when the algorithms were trained with $\gamma$ = 1.0, performance dropped drastically, with costs rising to 15,900 - 16,200 kr and 23 to 26 lost customers per day.
 
 \begin{table}[H]
   \centering
@@ -340,6 +340,15 @@ The simulation environment and agent training workflow are implemented in Python
 
 \section{Conclusion}
     % summary of the project's findings and contributions
+    This study demonstrates that reinforcement learning can effectively improve dynamic staffing decisions compared to static, rule-based schedules. A key factor behind this improvement is that the agents do not rely solely on the time of day, but dynamically adjust staffing in response to actual queue lengths. 
+    Both Q-learning and SARSA lowered the average daily cost by approximately 3\% and reduced customer waiting times from 3.2 to 2.8 minutes, without increasing customers abandonment. 
+    
+    Regarding algorithmic performance, hyperparameter tuning proved significantly more critical than the choice between on-policy and off-policy methods. 
+    Q-learning and SARSA performed comparably, with differences remaining well within the margin of statistical error. A lower discount factor ($\gamma$ = 0.75) proved to be crucial for achieving stable convergence, whereas a higher discount factor failed to establish an effective policy. 
+    
+    While these findings highlight the potential of reinforcement learning in service operations, practical implementation requires addressing key operational limitations. 
+    The current simulation simplifies several aspects of real-world operations. First, staffing levels change freely every ten minutes without considering shift rules, labor regulations, or employee breaks. Second, the cost calculations rely on estimated penalties for wait times and lost customers rather than direct financial metrics.
+    Future research could evaluate models under realistic scheduling constraints, test robustness against unexpected demand shocks, and explore deep reinforcement learning architectures alongside more sophisticated dynamic baselines. 
 
 \newpage
 \bibliographystyle{ieeetr}
