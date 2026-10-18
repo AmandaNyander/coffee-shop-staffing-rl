@@ -240,7 +240,7 @@ The simulation environment and agent training workflow are implemented in Python
 \end{table}
 
 \subsection{Learning Dynamics}
-    Figure a and b illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stablize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
+    Figure 1 illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stablize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
     The confidence bands are narrow across all runs, indicating high reproducibility across training seeds. Notably, the reported training cost includes exploratory actions and therefore differs from pure evaluation performance.
 
 \begin{figure}[H]
@@ -258,6 +258,8 @@ The simulation environment and agent training workflow are implemented in Python
         \caption{$\gamma = 1.0$}
         \label{fig:train_gamma10}
     \end{subfigure}
+    \caption{Training progress over 25,000 episodes for Q-learning and SARSA.}
+    \label{fig:training_curves}
 \end{figure}
 
 \subsection{Baseline Comparison}
@@ -290,12 +292,24 @@ The simulation environment and agent training workflow are implemented in Python
     \subsection{Q-learning vs SARSA}
     In a direct comparison between Q-learning and SARSA, the differences are very small. SARSA exhibits a marginally lower average cost, with a difference of approximately 39 kr per day. However, this difference falls within the standard deviation, indicating that the two algorithms perform comparably on this task.
 \subsection{Analysis}
-    To understand the mechanisms behind the cost reduction, the agents' decision rules were analyzed in closer detail. Figure Y illustrates the resulting policy as a function of the time of day and the current queue length. The overarching strategy employs high staffing (five to six baristas) during peak rush hours and minimal staffing (one to two baristas) during quiet periods. Throughout transitional hours, the staffing level scales dynamically with the queue size. 
+    To understand the mechanisms behind the cost reduction, the agents' decision rules were analyzed in closer detail. Figure 2 illustrates the resulting policy as a function of the time of day and the current queue length. The overarching strategy employs high staffing (five to six baristas) during peak rush hours and minimal staffing (one to two baristas) during quiet periods. Throughout transitional hours, the staffing level scales dynamically with the queue size. 
     The noisy or unvisited regions in the policy map represent unusual states that rarely or never occur during standard operation. Both Q-learning and SARSA converge to remarkably similar decision boundaries.
 
-    Figure Z shows a detailed daily trajectory, highlighting the operational flexibility of the learned policy. At 13:00, the schedule baseline makes an abrupt cut from six to two baristas, triggering a queue buildup of up to 11 customers. In contrast, the RL agent steps staffing down gradually, keeping the queue lenght between 1 and 3 customers. Additionally, the agent proactively adds an extra barista around 15:00 to preempt incoming demand. 
+    Figure 3 shows a detailed daily trajectory, highlighting the operational flexibility of the learned policy. At 13:00, the schedule baseline makes an abrupt cut from six to two baristas, triggering a queue buildup of up to 11 customers. In contrast, the RL agent steps staffing down gradually, keeping the queue lenght between 1 and 3 customers. Additionally, the agent proactively adds an extra barista around 15:00 to preempt incoming demand. 
     By the end of the day, both the agent and the schedule baseline finish with four customers in the queue, with the agent experiencing its single queue peak earlier at 8:40.
-\section{Discussion}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{policy_maps.png}
+    \caption{Policy Map}
+    \label{fig:policy_map}
+    \centering
+    \includegraphics[width=\textwidth]{day_detail.png}
+    \caption{Daily Detail}
+    \label{fig:daily_detail}
+\end{figure}
+
+    \section{Discussion}
     % analysis of the results, comparison to existing work, and identification of limitations
 \section{Conclusion}
     % summary of the project's findings and contributions
