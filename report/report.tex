@@ -91,17 +91,17 @@
     The objective of the agent is formulated as a negative cost-minimization problem. At the conclusion of each 10-minute decision block $t$, the step reward $r_t$ is calculated as:
 
     \begin{equation}
-        r_t = -\left( W_{\text{personal}} \cdot c + W_{\text{kö}} \sum_{m=1}^{10} q_m + W_{\text{tappad}} \cdot n_{\text{tappad}} + W_{\text{slut}} \cdot q_{\text{slut}} \right)
+        r_t = -\left( W_{\text{staff}} \cdot c + W_{\text{wait}} \sum_{m=1}^{10} q_m + W_{\text{balking}} \cdot n_{\text{balking}} + W_{\text{closing}} \cdot q_{\text{closing}} \right)
     \label{eq:reward_function}
     \end{equation}
 
     Where:
     \begin{itemize}
-        \item $c$ represents the number of baristas active during the block.
+        \item $c$ in $\{1, ..., 6\}$ represents the number of active baristas assigned to the decision block.
         \item $\sum_{m=1}^{10} q_m$ is the total cumulative customer-minutes spent in the system across the 10-minute block.
-        \item $W_{\text{kö}}$ is the customer waiting penalty rate set to 2 SEK per customer-minute. This cost applies continuously to every customer in the system from the moment they enter the queue, through ordering, until their coffee is completed and they exit the shop.
-        \item $n_{\text{tappad}}$ is the number of lost customers who balked due to a full queue ($q = 20$) during the block.
-        \item $q_{\text{slut}}$ is the remaining queue length at closing time ($t = 71$, 19:00). This penalty applies exclusively to the final decision block ($q_{\text{slut}} = 0$ for $t < 71$).
+        \item $W_{\text{wait}}$ is the customer waiting penalty rate set to 2 SEK per customer-minute. This cost applies continuously to every customer in the system from the moment they enter the queue, through ordering, until their coffee is completed and they exit the shop.
+        \item $n_{\text{balking}}$ is the number of lost customers who balked due to a full queue ($q = 20$) during the block, penalized at $W_{\text{balking}} = 40$ SEK per lost customer.
+        \item $q_{\text{closing}}$ is the remaining queue length at closing time ($t = 71$, 19:00), penalized at $W_{\text{closing}} = 40$ SEK per customer. This penalty applies exclusively to the final decision block ($q_{\text{slut}} = 0$ for $t < 71$).
     \end{itemize}
     
 \subsection{Markov Property Assumptions}
@@ -113,8 +113,8 @@
     \begin{enumerate}
         \item \textbf{Minimal Fixed Allocation (Always 1 Barista):} Maintains a constant minimum staffing allocation ($c = 1$) throughout the entire operating day.
         \item \textbf{Maximal Fixed Allocation (Always 6 Baristas):} Maintains a constant maximum staffing allocation ($c = 6$) throughout the entire operating day.
-        \item \textbf{Queue-Threshold Heuristic:} Dynamically adjusts staffing based on real-time queue length, opening one additional service counter for every 5 waiting customers in the system.
-        \item \textbf{Fixed Hourly Schedule:} Applies a predetermined static hourly staffing schedule matched to historical peak demand hours.
+        \item \textbf{Queue-Threshold Heuristic:} Dynamically adjusts staffing based on real-time queue length, opening one additional service counter for every 3 waiting customers in the system, bounded between 1 and 6 baristas.
+        \item \textbf{Fixed Hourly Schedule:} Applies a predetermined static hourly staffing schedule derived directly from hourly arrival rates $\lambda(h)$ to target a queue utilization of $\rho_{\text{target}} = 0.8$, defined as $c(h) = \lceil \lambda(h) / (p \cdot \rho_{\text{target}}) \rceil$.
 \end{enumerate}
 % ska vi ha med en tabel som visar setupen?
 %\subsection{Environment Setup}
@@ -165,7 +165,18 @@
     When applied to the coffee shop problem, taking the actual future action into account makes SARSA more cautious or conservative in its scheduling decision compared to Q-learning, especially since that future action might include stochastic exploration. In workflow and queue management applications, SARSA can offer higher stability and smoother convergence under methodical training strategies because it better manages the delicate balance between exploration and exploitation during dynamic decision-making. 
 
 \subsection{Implementation and System Architecture}
+The simulation environment and agent training workflow are implemented in Python using the Gymnasium framework and NumPy for tabular state transitions and matrix operations. The codebase is organized into dedicated modules:
 
+    \begin{itemize}
+        \item \texttt{env/coffee\_shop\_env.py}: Implements the custom Gymnasium environment, simulating minute-by-minute stochastic arrival and service processes.
+        \item \texttt{agents/}: Contains modular implementations of the tabular Q-Learning and SARSA update logic alongside $\epsilon$-greedy policy execution.
+        \item \texttt{config.py}: Centralizes all global environment constants, reward weights, target decay calculations, and random seed parameters to ensure consistency across modules.
+        \item \texttt{baselines.py}: Defines the four rule-based operational benchmark strategies (Always 1, Always 6, Queue-Threshold, and Predefined Schedule) used for performance comparison.
+        \item \texttt{train.py}: Orchestrates batch training runs across multiple random seeds and gamma values. It records execution runtimes, tracks daily training costs, computes smoothed rolling averages over the final 1,000 episodes, and exports trained Q-tables and training logs into compressed \texttt{.npz} files inside \texttt{results/} directory.
+        \item \texttt{tuning.py}: Executes systematic hyperparameter grid searches across combinations of discount factors (gamma), learning rates (alpha), and episode lengths. It evaluates performance over dedicated tuning seeds to identify the optimal configuration before final model evaluation. 
+        \item \texttt{evaluate.py} and \texttt{plots.py}: Execute multi-seed statistical evaluations over independent test sets and generate comparative learning curves, policy heatmaps, and single-day trajectories.
+        
+    \end{itemize}
 \section{Results}
     % presentation of experimental results, including quantitative and qualitative analysis
 \subsection{Setup \& Evaluation Method}

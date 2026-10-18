@@ -1,0 +1,23 @@
+\contentsline {section}{\numberline {1}Project Overview}{1}{}%
+\contentsline {section}{\numberline {2}Problem Formulation}{1}{}%
+\contentsline {subsection}{\numberline {2.1}Time Horizon and Episode Structure}{1}{}%
+\contentsline {subsection}{\numberline {2.2}State Space}{2}{}%
+\contentsline {subsection}{\numberline {2.3}Action Space}{2}{}%
+\contentsline {subsection}{\numberline {2.4}Environment Dynamics}{2}{}%
+\contentsline {subsection}{\numberline {2.5}Reward Function}{3}{}%
+\contentsline {subsection}{\numberline {2.6}Markov Property Assumptions}{3}{}%
+\contentsline {subsection}{\numberline {2.7}Baseline Operational Strategies}{3}{}%
+\contentsline {section}{\numberline {3}Methodology}{4}{}%
+\contentsline {subsection}{\numberline {3.1}Q-Learning}{4}{}%
+\contentsline {subsection}{\numberline {3.2}State-Action-Reward-State-Action}{5}{}%
+\contentsline {subsection}{\numberline {3.3}Implementation and System Architecture}{6}{}%
+\contentsline {section}{\numberline {4}Results}{6}{}%
+\contentsline {subsection}{\numberline {4.1}Setup \& Evaluation Method}{6}{}%
+\contentsline {subsection}{\numberline {4.2}Hyperparameter Tuning}{7}{}%
+\contentsline {subsection}{\numberline {4.3}Learning Dynamics}{7}{}%
+\contentsline {subsection}{\numberline {4.4}Baseline Comparison}{7}{}%
+\contentsline {subsection}{\numberline {4.5}Q-learning vs SARSA}{8}{}%
+\contentsline {subsection}{\numberline {4.6}Analysis}{8}{}%
+\contentsline {section}{\numberline {5}Discussion}{9}{}%
+\contentsline {section}{\numberline {6}Conclusion}{9}{}%
+\contentsline {section}{\numberline {A}Appendix}{11}{}%
