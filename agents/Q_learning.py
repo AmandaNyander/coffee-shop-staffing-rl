@@ -25,7 +25,7 @@ def train_q_learning(
     for episode in range(episodes):
 
         if episode == 0:
-            current_state, _ = env.reset(seed)
+            current_state, _ = env.reset(seed=seed)
         else:
             current_state, _ = env.reset()
 
