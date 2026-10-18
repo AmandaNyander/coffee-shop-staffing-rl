@@ -15,9 +15,9 @@
 \contentsline {subsection}{\numberline {4.1}Setup \& Evaluation Method}{6}{}%
 \contentsline {subsection}{\numberline {4.2}Hyperparameter Tuning}{7}{}%
 \contentsline {subsection}{\numberline {4.3}Learning Dynamics}{7}{}%
-\contentsline {subsection}{\numberline {4.4}Baseline Comparison}{7}{}%
-\contentsline {subsection}{\numberline {4.5}Q-learning vs SARSA}{8}{}%
-\contentsline {subsection}{\numberline {4.6}Analysis}{8}{}%
-\contentsline {section}{\numberline {5}Discussion}{9}{}%
-\contentsline {section}{\numberline {6}Conclusion}{9}{}%
-\contentsline {section}{\numberline {A}Appendix}{11}{}%
+\contentsline {subsection}{\numberline {4.4}Baseline Comparison}{9}{}%
+\contentsline {subsection}{\numberline {4.5}Q-learning vs SARSA}{9}{}%
+\contentsline {subsection}{\numberline {4.6}Analysis}{10}{}%
+\contentsline {section}{\numberline {5}Discussion}{11}{}%
+\contentsline {section}{\numberline {6}Conclusion}{11}{}%
+\contentsline {section}{\numberline {A}Appendix}{13}{}%
