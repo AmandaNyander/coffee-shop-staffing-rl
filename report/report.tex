@@ -201,7 +201,7 @@ The simulation environment and agent training workflow are implemented in Python
   \label{tab:hyperparameter_tuning}
   \begin{tabularx}{\textwidth}{|l|c|c|c|Y|Y|Y|Y|}
     \hline
-    \textbf{Configuration / Experiment} & $\gamma$ & $\alpha$ & \textbf{Episodes} & \textbf{Mean Cost (kr)} & \textbf{Std Cost} & \textbf{Lost Cust.} & \textbf{Time (s)} \\
+    \textbf{Configuration / Experiment} & $\gamma$ & $\alpha$ & \textbf{Episodes} & \textbf{Mean Cost (kr)} & \textbf{Std Cost} & \textbf{Lost Cost.} & \textbf{Time (s)} \\
     \hline
     \multicolumn{8}{|l|}{\textit{Baselines}} \\ \hline
     Always 1 staff & -- & -- & -- & 42\,798 & 1\,837 & 466.1 & -- \\ \hline
@@ -240,7 +240,7 @@ The simulation environment and agent training workflow are implemented in Python
 \end{table}
 
 \subsection{Learning Dynamics}
-    Figure 1 illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stablize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
+    Figure 1 illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stabilize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
     The confidence bands are narrow across all runs, indicating high reproducibility across training seeds. Notably, the reported training cost includes exploratory actions and therefore differs from pure evaluation performance.
 
 \begin{figure}[H]
@@ -275,7 +275,7 @@ The simulation environment and agent training workflow are implemented in Python
   \label{tab:evaluation_results}
   \begin{tabularx}{\textwidth}{|l|Y|Y|Y|Y|Y|Y|}
     \hline
-    \textbf{Policy / Baseline} & \textbf{Cost / Day (kr)} & \textbf{Daily Std} & \textbf{Seed Std} & \textbf{Wait Time / Cust. (min)} & \textbf{Lost Cust. / Day} & \textbf{Lost Cust. Blocks (\%)} \\
+    \textbf{Policy / Baseline} & \textbf{Cost / Day (kr)} & \textbf{Daily Std} & \textbf{Seed Std} & \textbf{Wait Time / Cost. (min)} & \textbf{Lost Cost. / Day} & \textbf{Lost Cost. Blocks (\%)} \\
     \hline
     Always 1 barista           & 42 659 & 1 893 & --  & 29.1 & 464.4 & 54.9 \\ \hline
     Always 6 baristas          & 19 368 & 305   & --  & 2.2  & 0.4   & 0.1  \\ \hline
@@ -295,7 +295,7 @@ The simulation environment and agent training workflow are implemented in Python
     To understand the mechanisms behind the cost reduction, the agents' decision rules were analyzed in closer detail. Figure 2 illustrates the resulting policy as a function of the time of day and the current queue length. The overarching strategy employs high staffing (five to six baristas) during peak rush hours and minimal staffing (one to two baristas) during quiet periods. Throughout transitional hours, the staffing level scales dynamically with the queue size. 
     The noisy or unvisited regions in the policy map represent unusual states that rarely or never occur during standard operation. Both Q-learning and SARSA converge to remarkably similar decision boundaries.
 
-    Figure 3 shows a detailed daily trajectory, highlighting the operational flexibility of the learned policy. At 13:00, the schedule baseline makes an abrupt cut from six to two baristas, triggering a queue buildup of up to 11 customers. In contrast, the RL agent steps staffing down gradually, keeping the queue lenght between 1 and 3 customers. Additionally, the agent proactively adds an extra barista around 15:00 to preempt incoming demand. 
+    Figure 3 shows a detailed daily trajectory, highlighting the operational flexibility of the learned policy. At 13:00, the schedule baseline makes an abrupt cut from six to two baristas, triggering a queue buildup of up to 11 customers. In contrast, the RL agent steps staffing down gradually, keeping the queue length between 1 and 3 customers. Additionally, the agent proactively adds an extra barista around 15:00 to preempt incoming demand. 
     By the end of the day, both the agent and the schedule baseline finish with four customers in the queue, with the agent experiencing its single queue peak earlier at 8:40.
 
 \begin{figure}[H]
@@ -311,13 +311,32 @@ The simulation environment and agent training workflow are implemented in Python
 
     \section{Discussion}
     % analysis of the results, comparison to existing work, and identification of limitations
-    The results show that reinforcement learning can improve staffing decisions in the coffee shop enviorment.
-    Comparing predefined schedule, Q-learning and SARSA with $\gamma$ = 0.75, showed reduced average daily cost by around 2.8\% and 3.1\%.
-    Both also reduced customer time from 3.2 to 2.8 minutes while keeping customer losses at a low level. The improvement is moderate because the predfined schedule already follows hourly demand.
+    The results show that reinforcement learning can improve staffing decisions in the coffee shop environment.
+    With $\gamma$ = 0.75, Q-learning reduced the average daily cost by about 2.8\% compared to the predefined schedule baseline, while SARSA reduced it by about 3.1\%.
+    Both also reduced customer time from 3.2 to 2.8 minutes while keeping customer losses at a low level. The improvement is moderate because the predefined schedule already follows hourly demand.
     The learned policies seem to gain an advantage by also responding to the current queue length, especially when demand changes.
 
-    The discount factor, affected performance more than the choice of algorithm. Both Q-learning and SARSA performed reasonably worse with $\gamma$ = 1.0. One possible reason is that a lower discount factor makes learning easier by reducing the influence of uncertain future estimates.
-    However, the results do not confirm this explination. Since $\gamma$ = 1.0 mathces the goal of minimizing total daily cost, further experimenting is needed to explain why a lower discount factor performs better.
+    The discount factor affected performance more than the choice of algorithm. Both Q-learning and SARSA performed worse with $\gamma$ = 1.0 than with $\gamma$ = 0.75 after 25,000 training episodes.
+    However, further testing is needed to explain why a lower discount factor performed better. The results only show that $\gamma$ = 0.75 worked better under the tested training settings.
+    They do not show that considering costs further into the future is less useful.
+    SARSA achieved an average daily cost only 39 SEK lower per day than Q-learning, this difference is too small to claim as the better method without further analysis before concluding SARSA performs better.
+
+    This project applies Q-learning to staffing decisions, drawing on the general framework discussed by Clifton and Laber \cite{clifton2020qlearning}.
+    Yao et al. investigated improved SARSA and DQN algorithms and reported better learning performance in other environments \cite{yao2025improved}.
+    Their findings highlight the importance of algorithm design, but direct comparisons are limited because this project uses standard tabular methods and a different task.
+    The results mainly show that suitable training settings can matter more than the choice between Q-learning and SARSA.
+
+    Many limitations should be considered. Staffing can change immediately every ten minutes without accounting for breaks, employee availability, or shift rules.
+    Training and evaluation also use the same demand and service models, so the results do not show how the policies would handle unexpected changes in these conditions.
+    Also, the reported costs rely on assumed penalties for customer time and lost customers. Therefore, the cost reductions do not necessarily represent real financial savings.
+
+    Finally, only three training seeds were used per algorithm. This limits the evidence about how consistently the methods perform across training runs.
+    Although the learned policies outperformed the baselines, the results do not establish an optimal policy, meaning they do not show whether the methods achieved the lowest possible expected daily cost.
+    Future work should test more training seeds, different demand patterns, alternative cost weights, and realistic staffing constraints.
+    Comparing against a stronger rule-based policy that considers both time and queue length would also help clarify the additional value of reinforcement learning in this context.
+
+
+
 
 \section{Conclusion}
     % summary of the project's findings and contributions
