@@ -16,10 +16,15 @@
 \onehalfspacing
 
 \usepackage{graphicx}
+\usepackage{subcaption}
 \usepackage{appendix}
 \usepackage{cite}
 %\setlength{\parindent}{0pt}
 \usepackage{parskip}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{array}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
 
 \graphicspath{{./resources/}}
 
@@ -182,20 +187,107 @@ The simulation environment and agent training workflow are implemented in Python
 \subsection{Setup \& Evaluation Method}
     To evaluate the reinforcement learning algorithms' ability to optimize staffing, Q-learning and SARSA were compared against four different baselines using $\gamma \in \{0.75, 1.0\}$ across three seeds per algorithm. 
     All policies were evaluated over 500 separate test days (using seeds 101-105) that were kept completely separate from both training and tuning. The reported metrics include cost per day, time per customer, lost customers, and the proportion of time blocks with lost customers.  
-    Reported margins of error $\pm$ denote the standard deviation across days and seeds, respectively. 
+    Reported margins of error ($\pm$) denote the standard deviation across days and seeds, respectively. 
 \subsection{Hyperparameter Tuning}
     The hyperparameter tuning results are summarized in Table 1. Of the tested parameters, the choice of discount factor ($\gamma$) proved to have the greatest impact on performance. Performance was stable across $\gamma \in [0.7, 0.85]$ but deteriorated drastically at $\gamma \ge 0.95$, as reflected in both higher costs and increased number of lost customers. 
     At $\gamma$ = 0.75, a learning rate of $\alpha$ = 0.1 yielded the lowest cost for both algorithms. While extending training to 50,000 episodes yielded a marginal improvement of approximately 32 kr, it doubled the computational training time (82 s compared to 41 s). Therefore, 25,000 episodes was selected. The tuning was conducted over 300 specific tuning days using seed 42, which explains why these figures differ slightly from the final evaluation results.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Hyperparameter tuning results evaluated over 300 days using seed 42.}
+  \label{tab:hyperparameter_tuning}
+  \begin{tabularx}{\textwidth}{|l|c|c|c|Y|Y|Y|Y|}
+    \hline
+    \textbf{Configuration / Experiment} & $\gamma$ & $\alpha$ & \textbf{Episodes} & \textbf{Mean Cost (kr)} & \textbf{Std Cost} & \textbf{Lost Cust.} & \textbf{Time (s)} \\
+    \hline
+    \multicolumn{8}{|l|}{\textit{Baselines}} \\ \hline
+    Always 1 staff & -- & -- & -- & 42\,798 & 1\,837 & 466.1 & -- \\ \hline
+    Always 6 staff & -- & -- & -- & 19\,389 & 285 & 0.3 & -- \\ \hline
+    Threshold ($k=3$) & -- & -- & -- & 16\,715 & 832 & 23.8 & -- \\ \hline
+    Predefined schedule & -- & -- & -- & 12\,391 & 824 & 0.8 & -- \\ \hline
+
+    \multicolumn{8}{|l|}{\textit{$\gamma$-sweep with $\alpha = 0.1$, 25,000 episodes}} \\ \hline
+    Q-learning & 0.70 & 0.10 & 25\,000 & 12\,117 & 516 & 0.9 & 46.2 \\ \hline
+    Q-learning & 0.75 & 0.10 & 25\,000 & 12\,108 & 518 & 0.8 & 47.9 \\ \hline
+    Q-learning & 0.80 & 0.10 & 25\,000 & 12\,124 & 518 & 0.7 & 44.2 \\ \hline
+    Q-learning & 0.85 & 0.10 & 25\,000 & 12\,163 & 531 & 0.8 & 46.4 \\ \hline
+    Q-learning & 0.90 & 0.10 & 25\,000 & 12\,248 & 569 & 1.5 & 46.5 \\ \hline
+    Q-learning & 0.95 & 0.10 & 25\,000 & 12\,983 & 998 & 5.3 & 47.6 \\ \hline
+    Q-learning & 0.99 & 0.10 & 25\,000 & 15\,615 & 1\,533 & 21.8 & 47.5 \\ \hline
+    Q-learning & 1.00 & 0.10 & 25\,000 & 16\,222 & 1\,719 & 26.3 & 47.5 \\ \hline
+    SARSA & 0.70 & 0.10 & 25\,000 & 12\,077 & 512 & 0.8 & 44.0 \\ \hline
+    SARSA & 0.75 & 0.10 & 25\,000 & 12\,065 & 487 & 0.6 & 41.0 \\ \hline
+    SARSA & 0.80 & 0.10 & 25\,000 & 12\,086 & 473 & 0.6 & 40.8 \\ \hline
+    SARSA & 0.85 & 0.10 & 25\,000 & 12\,180 & 513 & 1.0 & 41.0 \\ \hline
+    SARSA & 0.90 & 0.10 & 25\,000 & 12\,217 & 596 & 1.3 & 41.2 \\ \hline
+    SARSA & 0.95 & 0.10 & 25\,000 & 12\,692 & 880 & 4.3 & 42.0 \\ \hline
+    SARSA & 0.99 & 0.10 & 25\,000 & 15\,379 & 1\,612 & 21.0 & 41.5 \\ \hline
+    SARSA & 1.00 & 0.10 & 25\,000 & 16\,184 & 1\,690 & 26.1 & 42.2 \\ \hline
+
+    \multicolumn{8}{|l|}{\textit{$\alpha$-sweep at $\gamma = 0.75$, 25,000 episodes}} \\ \hline
+    Q-learning & 0.75 & 0.05 & 25\,000 & 12\,169 & 619 & 1.4 & 42.7 \\ \hline
+    Q-learning & 0.75 & 0.20 & 25\,000 & 12\,283 & 505 & 0.8 & 45.4 \\ \hline
+    SARSA & 0.75 & 0.05 & 25\,000 & 12\,117 & 589 & 1.3 & 45.0 \\ \hline
+    SARSA & 0.75 & 0.20 & 25\,000 & 12\,266 & 477 & 0.6 & 41.3 \\ \hline
+
+    \multicolumn{8}{|l|}{\textit{Extended training test}} \\ \hline
+    SARSA & 0.75 & 0.10 & 50\,000 & 12\,033 & 486 & 0.6 & 81.7 \\
+    \hline
+  \end{tabularx}
+\end{table}
+
 \subsection{Learning Dynamics}
-    (Figur) Figure X illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stablize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
+    Figure a and b illustrates the training process for both algorithms over 25,000 episodes. With $\gamma$ = 0.75 both curves start at approximately 21,400 kr, surpass the schedule baseline after around 13,000 episodes, and stabilize between 15,000 to 17,500 episodes where $\epsilon$ reaches its minimum. In contrast, when $\gamma$ = 1.0, the curve stablize around 16,000 kr, remain noisier, and perform worse than the schedule baseline throughout training. 
     The confidence bands are narrow across all runs, indicating high reproducibility across training seeds. Notably, the reported training cost includes exploratory actions and therefore differs from pure evaluation performance.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[Figure a]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{learning_curves_g0.75.png}
+        \caption{$\gamma = 0.75$}
+        \label{fig:train_gamma075}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[Figure b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{learning_curves_g1.0.png}
+        \caption{$\gamma = 1.0$}
+        \label{fig:train_gamma10}
+    \end{subfigure}
+\end{figure}
+
 \subsection{Baseline Comparison}
     The performance of all models and baselines across the 500 independent evaluation days is summarized in Table 2. Among the baselines, the schedule baseline proved to be the strongest benchmark, achieving an average daily cost of 12,425 kr, an average waiting time of 3.2 minutes per customer, and 0.7 lost customers per day. 
     In contrast, the static single-barista policy incurred the highest cost (42,649 kr/day) due to severe delays (29.1 minutes/customer) and 464.4 lost customers. A constant staffing of six baristas reduced the wait times (2.2 minutes) but remained costly at 19,368 kr/day. The threshold rule held an intermediate position with a daily cost of 16,684 kr. 
     
     Both algorithms trained with $\gamma$= 0.75 outperformed all baselines. Compared to the schedule baseline, Q-learning and SARSA reduced the daily cost by 347 kr and 386 kr, respectively. They also improved the customer experience by reducing average waiting times to 2.8 minutes while maintaining a similarly low rate of lost customers ($\sim$0.6 - 0.7 per day). 
     Furthermore, the performance was also more consistent, approximately 40\% lower variance between different days. In contrast, when the algorithms were trained with $\gamma$=1.0, performance dropped drastically, with costs rising to 15,900 - 16,200 kr and 23 to 26 lost customers per day.
-\subsection{Q-learning vs SARSA}
+
+\begin{table}[H]
+  \centering
+  \caption{Summary evaluation results over 500 evaluation days.}
+  \label{tab:evaluation_results}
+  \begin{tabularx}{\textwidth}{|l|Y|Y|Y|Y|Y|Y|}
+    \hline
+    \textbf{Policy / Baseline} & \textbf{Cost / Day (kr)} & \textbf{Daily Std} & \textbf{Seed Std} & \textbf{Wait Time / Cust. (min)} & \textbf{Lost Cust. / Day} & \textbf{Lost Cust. Blocks (\%)} \\
+    \hline
+    Always 1 barista           & 42 659 & 1 893 & --  & 29.1 & 464.4 & 54.9 \\ \hline
+    Always 6 baristas          & 19 368 & 305   & --  & 2.2  & 0.4   & 0.1  \\ \hline
+    Threshold rule             & 16 684 & 904   & --  & 6.2  & 23.8  & 9.4  \\ \hline
+    Schedule baseline          & 12 425 & 909   & --  & 3.2  & 0.7   & 0.3  \\ \hline
+    Q-learning ($\gamma=1.0$)  & 15 915 & 1 650 & 129 & 4.9  & 22.9  & 6.5  \\ \hline
+    SARSA ($\gamma=1.0$)       & 16 158 & 1 720 & 160 & 5.1  & 26.2  & 7.0  \\ \hline
+    Q-learning ($\gamma=0.75$) & 12 078 & 570   & 6   & 2.8  & 0.7   & 0.3  \\ \hline
+    SARSA ($\gamma=0.75$)      & 12 039 & 530   & 26  & 2.8  & 0.6   & 0.2  \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+    \subsection{Q-learning vs SARSA}
     In a direct comparison between Q-learning and SARSA, the differences are very small. SARSA exhibits a marginally lower average cost, with a difference of approximately 39 kr per day. However, this difference falls within the standard deviation, indicating that the two algorithms perform comparably on this task.
 \subsection{Analysis}
     To understand the mechanisms behind the cost reduction, the agents' decision rules were analyzed in closer detail. Figure Y illustrates the resulting policy as a function of the time of day and the current queue length. The overarching strategy employs high staffing (five to six baristas) during peak rush hours and minimal staffing (one to two baristas) during quiet periods. Throughout transitional hours, the staffing level scales dynamically with the queue size. 
