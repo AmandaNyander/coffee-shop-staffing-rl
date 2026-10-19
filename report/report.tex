@@ -292,7 +292,7 @@ A greedy policy is used to evaluate all policies. Separate random generators are
     In contrast, the static single-barista policy incurred the highest cost (42,649 SEK/day) due to severe delays (29.1 minutes/customer) and 464.4 lost customers. A constant staffing of six baristas reduced the wait times (2.2 minutes) but remained costly at 19,368 SEK/day. The threshold rule held an intermediate position with a daily cost of 16,684 SEK. 
     
     Both algorithms trained with $\gamma$ = 0.75 outperformed all baselines. Compared to the schedule baseline, Q-learning and SARSA reduced the daily cost by 347 SEK and 386 SEK, respectively. They also improved the customer experience by reducing average times in system to 2.8 minutes while maintaining a similarly low rate of lost customers ($\sim$ 0.6 - 0.7 per day). 
-    Furthermore, the performance was also more consistent, approximately 40\% lower standard deriation between different days. In contrast, when the algorithms were trained with $\gamma$ = 1.0, performance dropped drastically, with costs rising to 15,900 - 16,200 SEK and 23 to 26 lost customers per day.
+    Furthermore, the performance was also more consistent, approximately 40\% lower standard deviation between different days. In contrast, when the algorithms were trained with $\gamma$ = 1.0, performance dropped drastically, with costs rising to 15,900 - 16,200 SEK and 23 to 26 lost customers per day.
 
 \begin{table}[H]
   \centering
@@ -343,7 +343,7 @@ In a direct comparison between Q-learning and SARSA, the differences are very sm
     The discount factor affected performance more than the choice of algorithm. Both Q-learning and SARSA performed worse with $\gamma$ = 1.0 than with $\gamma$ = 0.75 after 25,000 training episodes.
     
     % ändringen ska vara här 
-    A probable reason is that with $\gamma = 1.0$, each update includes random costs from up to 72 future blocks, which leads to noise into the leaning process, while $\gamma = 0.75$ only looks about 4 blocks ahead. The results only show that $\gamma$ = 0.75 worked better under the tested training settings.
+    A probable reason is that with $\gamma = 1.0$, each update includes random costs from up to 72 future blocks, which leads to noise into the learning process, while $\gamma = 0.75$ only looks about 4 blocks ahead. The results only show that $\gamma$ = 0.75 worked better under the tested training settings.
     They do not show that considering costs further into the future is less useful.
     SARSA achieved an average daily cost only 39 SEK lower per day than Q-learning, this difference is too small to claim as the better method without further analysis before concluding SARSA performs better.
 

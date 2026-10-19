@@ -1,12 +1,9 @@
 \begin{thebibliography}{1}
 
 \bibitem{clifton2020qlearning}
-J.~Clifton and E.~Laber, ``Q-learning: Theory and applications,'' {\em Annual
-  Review of Statistics and Its Application}, vol.~7, no.~1, pp.~279--301, 2020.
+J.~Clifton and E.~Laber, ``Q-learning: Theory and applications,'' {\em Annual Review of Statistics and Its Application}, vol.~7, no.~1, pp.~279--301, 2020.
 
 \bibitem{yao2025improved}
-G.~Yao, N.~Zhang, Z.~Duan, and C.~Tian, ``Improved {SARSA} and {DQN} algorithms
-  for reinforcement learning,'' {\em Theoretical Computer Science}, vol.~1027,
-  p.~115025, 2025.
+G.~Yao, N.~Zhang, Z.~Duan, and C.~Tian, ``Improved {SARSA} and {DQN} algorithms for reinforcement learning,'' {\em Theoretical Computer Science}, vol.~1027, p.~115025, 2025.
 
 \end{thebibliography}
