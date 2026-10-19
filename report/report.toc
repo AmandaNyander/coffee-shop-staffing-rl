@@ -6,18 +6,17 @@
 \contentsline {subsection}{\numberline {2.4}Environment Dynamics}{2}{}%
 \contentsline {subsection}{\numberline {2.5}Reward Function}{3}{}%
 \contentsline {subsection}{\numberline {2.6}Markov Property Assumptions}{3}{}%
-\contentsline {subsection}{\numberline {2.7}Baseline Operational Strategies}{3}{}%
+\contentsline {subsection}{\numberline {2.7}Baseline Operational Strategies}{4}{}%
 \contentsline {section}{\numberline {3}Methodology}{4}{}%
 \contentsline {subsection}{\numberline {3.1}Q-Learning}{4}{}%
 \contentsline {subsection}{\numberline {3.2}State-Action-Reward-State-Action}{5}{}%
 \contentsline {subsection}{\numberline {3.3}Implementation and System Architecture}{6}{}%
-\contentsline {section}{\numberline {4}Results}{6}{}%
-\contentsline {subsection}{\numberline {4.1}Setup \& Evaluation Method}{6}{}%
+\contentsline {section}{\numberline {4}Results}{7}{}%
+\contentsline {subsection}{\numberline {4.1}Setup \& Evaluation Method}{7}{}%
 \contentsline {subsection}{\numberline {4.2}Hyperparameter Tuning}{7}{}%
-\contentsline {subsection}{\numberline {4.3}Learning Dynamics}{7}{}%
+\contentsline {subsection}{\numberline {4.3}Learning Dynamics}{9}{}%
 \contentsline {subsection}{\numberline {4.4}Baseline Comparison}{9}{}%
-\contentsline {subsection}{\numberline {4.5}Q-learning vs SARSA}{9}{}%
+\contentsline {subsection}{\numberline {4.5}Q-learning vs SARSA}{10}{}%
 \contentsline {subsection}{\numberline {4.6}Analysis}{10}{}%
-\contentsline {section}{\numberline {5}Discussion}{11}{}%
-\contentsline {section}{\numberline {6}Conclusion}{12}{}%
-\contentsline {section}{\numberline {A}Appendix}{14}{}%
+\contentsline {section}{\numberline {5}Discussion}{13}{}%
+\contentsline {section}{\numberline {6}Conclusion}{14}{}%
