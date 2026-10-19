@@ -39,7 +39,7 @@
     
     {\Huge \textbf{I'll take you to the Coffee Shop}} \\[0.5cm]
     
-    {\large Ghadi Khalil and Rebecca Huynh and Amanda Nyander and George Saba} \\[2cm]
+    {\large Ghadi Khalil, Rebecca Huynh, Amanda Nyander and George Saba} \\[2cm]
     
     \vfill
     \today
@@ -58,9 +58,9 @@
 
 \section{Project Overview}
     % clear and concise description of the project goals, motivation, and scope
-    Efficient staffing and queue management present a central operational challenge in service environment like coffee shops. Fluctuating customer arrival patterns throughout the day, higher demand spikes during morning, lunch, and late afternoon periods, make fixed staffing schedules inefficient. Static scheduling often results in either overstaffing during low-demand periods, ... unnecessary labor costs, or being short-staffed during peak hours. This will lead to excessive customer queue with times, lost business from customers turning away at capacity, and unresolved orders at closing time. 
+    Efficient staffing and queue management present a central operational challenge in service environment like coffee shops. Fluctuating customer arrival patterns throughout the day, higher demand spikes during morning, lunch, and late afternoon periods, make fixed staffing schedules inefficient. Static scheduling often results in either overstaffing during low-demand periods, unnecessary labor costs, or being short-staffed during peak hours. This will lead to excessive customer queue times, lost business from customers turning away at capacity, and unresolved orders at closing time. 
 
-    The primary goal of this project is to model, implement, and evaluate tabular reinforcement learning (RL) algorithms to optimize dynamic barista staffing in a simulated coffee shop environment. By framing the queue management problem as a finite-horizon Markov Decision Process (MDP), an autonomous RL agent determines the optimal barista allocation (ranging from 1 to 6 baristas) every 10 minutes over a 12-hour operating day (07:00-19:00). The objective is to learn a control policy that maximizes expected daily cumulative reward. This translates directly to minimizing total daily operational costs, ... staff wages, customer waiting time, balking loss, and closing penalties. 
+    The primary goal of this project is to model, implement, and evaluate tabular reinforcement learning (RL) algorithms to optimize dynamic barista staffing in a simulated coffee shop environment. By framing the queue management problem as a finite-horizon Markov Decision Process (MDP), an autonomous RL agent determines the optimal barista allocation (ranging from 1 to 6 baristas) every 10 minutes over a 12-hour operating day (07:00-19:00). The objective is to learn a control policy that maximizes expected daily cumulative reward. This translates directly to minimizing total daily operational costs, staff wages, customer waiting time, balking loss, and closing penalties. 
     % balking loss betyder att kunden kommer in och ser en lång kö och lämnar direkt då de inser att det kommer ta lång tid att få hjälp. detta leder till dirket förlust av en potential kund
 
     The scope includes building a custom Gymnasium environment to simulate minute-by-minute customer arrivals and service dynamics. Using this environment, we formally define the MDP framework and conduct a comparative evaluation of tabular Q-learning and SARSA. Both algorithms are benchmarked against four rule-based operational baselines (minimum staffing, maximum staffing, a queue-threshold heuristic, and a fixed hourly schedule) across metrics such as total daily cost, average wait time, peak queue length, and policy convergence stability. 
