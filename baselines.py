@@ -2,19 +2,18 @@ import math
 import config
 from env.coffee_shop_env import decode_state, CoffeeShop
 
-# First baseline, always one staff the whole day
-# Return: Action 0 which means 1 staff
-# Tests the performs while min staff cost and max queue time
+# Baseline 1: Always assign 1 barista all day (action 0)
+# Minimizes wage costs at the expense of maximum queue wait times and balking
 def base_one_staff (state):
     return 0 
 
-# Second baseline, always 6 staff the whole day 
-# Tests the performs while max staff cost and min queue time
+# Baseline 2: Always assign 6 baristas all day (action 5)
+# Minimizes customer waiting time at the expense of maximum wage costs
 def base_six_staff (state):
     staff_number = config.MAX_STAFF - config.MIN_STAFF #(6-1= 5 )
     return staff_number # Action 5 means 6 staff 
 
-# Third baseline, looks at the queue and adds a staff for every third customer
+# Baseline 3: Reactive queue-threshold heuristic (1 barista per 3 customers in system)
 def base_threshold (state): 
     block, queue = decode_state(state)
     
@@ -43,7 +42,7 @@ for la in config.LAMBDA:
     # Convert to action 0 to 5 
     schedule_actions.append(c-config.MIN_STAFF)
         
-# Forth baseline, a fixed schema, only looks at the time
+# Baseline 4: Predefined hourly schedule derived from arrival rate lambda(h) and target utilization
 def base_schedule (state):
     block, queue = decode_state (state)
     
@@ -53,10 +52,10 @@ def base_schedule (state):
     
     return staff_number_hour
 
-# To test all the baselines
+# Run a single-day smoke test across all baselines
 if __name__ == "__main__":
     
-    # Create envirnment 
+    # Create environment
     env  = CoffeeShop() 
     
     # List with all baselines
@@ -67,7 +66,7 @@ if __name__ == "__main__":
         ("Predefined schedule", base_schedule),
     ]
     
-    seed = 42 # Same seed for all of them so all gets the same customers 
+    seed = 42 # Use the same seed so every baseline faces identical customer arrivals
     
     for base_name, base_function in baselines: 
         print(f"\n===================================")
@@ -80,14 +79,12 @@ if __name__ == "__main__":
         
         
         while not terminated: 
-            # get the action from the baseline
+            # Get the action from the baseline
             action = base_function(state)
             
-            # Take a step 
+            # Advance one block
             next_state, reward, terminated, truncated, info = env.step(action)
             total_reward += reward
-            
-            # Just give out status for baseline 3 and 4 
             
             env.render()
             
@@ -95,5 +92,5 @@ if __name__ == "__main__":
             state = next_state
         
         total_cost = -total_reward
-        print(f"--> Dagens totala kostnad för {base_name} = {total_cost:,.1f} kr")
+        print(f"--> Total daily cost for {base_name} = {total_cost:,.1f} SEK")
         

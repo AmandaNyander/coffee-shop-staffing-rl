@@ -3,13 +3,13 @@ from gymnasium import spaces
 import numpy as np
 import config 
 
-## Help functions
-# Makes a pair to a single int value 0-1511
+## Helper functions
+# Encodes (block, queue) into a single integer state index in [0, 1511]
 def encode_state (block, queue):
     encoded_state = block * config.NUM_QUEUE_STATES + queue
     return encoded_state
 
-# Makes the value from encode_state back to normal block and queue values
+# Decodes a flat state index back into (block, queue)
 def decode_state (state):
     block = state // config.NUM_QUEUE_STATES
     queue = state % config.NUM_QUEUE_STATES
@@ -20,24 +20,24 @@ class CoffeeShop (gym.Env):
     def __init__(self):
         super().__init__()
         
-        self.action_space           = spaces.Discrete(config.NUM_ACTIONS) # Action space 0-5 for 1 to 6 staff 
-        self.observation_space      = spaces.Discrete(config.NUM_STATES) # Obervation space : 1512 states 
+        self.action_space           = spaces.Discrete(config.NUM_ACTIONS) # Actions 0-5 correspond to 1-6 baristas
+        self.observation_space      = spaces.Discrete(config.NUM_STATES)  # Observation space: 1512 discrete states
         
-        # Interna variables
+        # Internal variables
         self.current_block          = 0
         self.queue                  = config.START_QUEUE
         self.last_staff             = 0 
         
-        # Random Generation for reset() 
+        # Random number generators initialized in reset()
         self.arrival_range          = None
         self.service_range          = None
     
-    # Resets the whole environment to starting state (07:00)    
+    # Resets the environment to the start of the operating day (07:00)
     def reset(self, seed = None, options = None): 
         super().reset(seed=seed)
-        # 2**31 is to give the agent over 2 billions unique days to train
+        # Draw two sub-seeds so the agent can experience over 2 billion unique days
         seed_num_1, seed_num_2 = self.np_random.integers(0, 2**31, size = 2)
-        # Two diffrent generations for seeds to make sure that different policies meets same customers
+        # Separate RNGs for arrivals and service ensure all policies face identical customer arrivals
         self.arrival_range = np.random.default_rng(seed_num_1)
         self.service_range = np.random.default_rng(seed_num_2)
         
@@ -62,71 +62,70 @@ class CoffeeShop (gym.Env):
         lambda_value = config.LAMBDA [hour_ind]
         return lambda_value
     
-    # Simulates what happens in exactly one minute
+    # Simulates customer arrivals and service completions for a single minute
     def simulate_minute (self, staff, lambd_a): 
-        # poisson arrivals, incomming customers
+        # Poisson arrivals: incoming customers
         arrivals = self.arrival_range.poisson(lambd_a)
         
-        # Check the status of the queue and calculate balking (amount of lost customers)
+        # Check remaining queue capacity and calculate balking (lost customers)
         space_left = config.MAX_QUEUE - self.queue
         if arrivals > space_left:
-            balked = arrivals - space_left # amount of lost customers
-            customers_added = space_left # amount of customers that can be added to the queue
+            balked = arrivals - space_left # Number of lost customers
+            customers_added = space_left   # Customers able to join the queue
         else: 
-            balked = 0 # the queue is not full 
+            balked = 0 # Queue is not full
             customers_added = arrivals
         
-        self.queue = self.queue + customers_added # Growing the actual queue
-        busy_staff = min(staff, self.queue) # Amount of busy staff 
-        served_customers = self.service_range.binomial(busy_staff, config.SERVICE_PROBABILITY) # Binomail service (p=0.5)
-        self.queue -= served_customers # The customers that got served is no longer in the queue
+        self.queue = self.queue + customers_added # Add arriving customers to the queue
+        busy_staff = min(staff, self.queue)       # Number of busy baristas
+        served_customers = self.service_range.binomial(busy_staff, config.SERVICE_PROBABILITY) # Binomial service (p=0.5)
+        self.queue -= served_customers            # Remove served customers from the queue
         
-        # return the amount of lost customers and the customers that got served and the arrivals
+        # Return arrivals, balked customers, and served customers
         return arrivals, balked, served_customers
     
-    # Runs once per each 10 minutes block 
+    # Advances the simulation by one 10-minute decision block
     def step (self, action): 
-        # Using the functions in the class
         staff_number = self.calc_staff_from_action(action)
         self.last_staff = staff_number
         lambd_a = self.lambda_per_block(self.current_block)
         
-        # Internal start values
+        # Block accumulators
         total_arrivals  = 0
         total_balked    = 0 
         total_served    = 0
         queue_minutes   = 0 
         
-        # Simulate the block for 10 minutes and update the internal values 
-        for minuter in range(config.DECISION_INTERVAL_MIN):
+        # Simulate the block minute by minute
+        for _ in range(config.DECISION_INTERVAL_MIN):
             arrivals, balked, served = self.simulate_minute(staff_number, lambd_a)
             total_arrivals += arrivals
             total_balked += balked
             total_served += served
             queue_minutes += self.queue 
         
-        # Now Calculate the cost of the current block 
+        # Calculate operational costs for the current block
         staff_cost = config.W_STAFF * staff_number
         wait_cost = config.W_WAIT * queue_minutes
         balking_cost = config.W_BALKING * total_balked
-        closing_cost = 0 # we don't know yet if it is the last block 
+        closing_cost = 0
         
         self.current_block += 1 
-        terminated = False # If true that means that the episode is done, after 72 blocks
+        terminated = False # True once all 72 blocks of the day have completed
         
-        # Check is the episode is done (end of the day) 
+        # Check if the episode has reached closing time (end of the day)
         if self.current_block >= config.NUM_BLOCKS:
-            terminated = True # Signal for the agent 
-            closing_cost = config.W_CLOSING * self.queue # End penalty for customers that didn't get served
+            terminated = True
+            closing_cost = config.W_CLOSING * self.queue # Penalty for unserved customers remaining at closing
         
-        # The total reward, it's always negative that's why we use "-" before the bractes
-        reward = - (staff_cost + wait_cost +  balking_cost + closing_cost)
+        # Reward is defined as negative total cost
+        reward = - (staff_cost + wait_cost + balking_cost + closing_cost)
         
-        # We lock the max value when rendering of the last state, the episode is terminated anyway
+        # Clamp block index on termination so next_state stays within valid bounds
         safe_block = min(self.current_block, config.NUM_BLOCKS - 1) 
         next_state = encode_state(safe_block, self.queue)   
         
-        # prepares a dict with all the information to give out 
+        # Diagnostics dictionary for evaluation and plotting
         info_dict = {
             "staff_cost": staff_cost,
             "wait_cost": wait_cost,
@@ -140,22 +139,19 @@ class CoffeeShop (gym.Env):
             "staff": staff_number
         }
         
-        # In gymnasium step() function needs to return 2 values that tells that the episode is done
-        # 1. terminated: tells that the episode is done because there is no more blocks
-        # 2. truncated: tells that the episode got interupted from the outside
-        # retunn: the next state, the reward, terminated, truncated = false and the dictionary with the infomation
+        # Gymnasium step() returns: (next_state, reward, terminated, truncated, info)
         return next_state, float(reward), terminated, False, info_dict
     
-    # This function writes information (status update) in the terminal
+    # Prints the current time, queue length, and active baristas to the terminal
     def render(self):
         total_minutes  = self.current_block * config.DECISION_INTERVAL_MIN
         hour = config.OPEN_HOUR + (total_minutes // 60) 
         minute = total_minutes % 60
         
         if self.current_block >= config.NUM_BLOCKS: 
-            print(f"{config.CLOSE_HOUR:02d}:00 | KÖ: {self.queue:2d} | BARISTOR: {self.last_staff} [STÄNGT]")
+            print(f"{config.CLOSE_HOUR:02d}:00 | QUEUE: {self.queue:2d} | BARISTAS: {self.last_staff} [CLOSED]")
         else: 
-            print(f"{hour:02d}:{minute:02d} | KÖ: {self.queue:2d} | BARISTOR: {self.last_staff}")
+            print(f"{hour:02d}:{minute:02d} | QUEUE: {self.queue:2d} | BARISTAS: {self.last_staff}")
             
         
     

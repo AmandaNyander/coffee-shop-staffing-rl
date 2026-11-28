@@ -24,6 +24,7 @@ def train_q_learning(
 
     for episode in range(episodes):
 
+        # Seed the environment RNG once at episode 0 so subsequent episodes sample distinct days
         if episode == 0:
             current_state, _ = env.reset(seed=seed)
         else:

@@ -17,8 +17,8 @@ def compute_decay(episodes):
     decay = (config.EPSILON_MIN / config.EPSILON_START) ** (1.0 / target_epsilon)
     return decay
 
-# Trains the given values and correct decay and evaluates the greedy policy on tuning days
-# Returns a dict with algorithm, gamma, alpha, episods, seed, cost, lost customers and training time.
+# Trains with the given hyperparameters and evaluates the greedy policy on tuning days.
+# Returns a dictionary with algorithm, gamma, alpha, episodes, seed, cost, balked customers, and runtime.
 def run_config(algorithm_name, train_function, gamma, alpha, episodes, seed):
     env = CoffeeShop() 
     decay = compute_decay(episodes)
@@ -48,7 +48,7 @@ def run_config(algorithm_name, train_function, gamma, alpha, episodes, seed):
     
     return results
 
-# This function saves all the results in the tuning.csv file
+# Saves all tuning results to results/tuning.csv
 def save_results(rows): 
     os.makedirs("results", exist_ok=True)
     filename = "results/tuning.csv"
@@ -58,40 +58,39 @@ def save_results(rows):
     
     keys= rows[0].keys()
     with open(filename, 'w', newline='', encoding='utf-8') as f:
-        dictonary_writer = csv.DictWriter(f, fieldnames=keys)
-        dictonary_writer.writeheader()
-        dictonary_writer.writerows(rows)
-    print(f"\nSaved al results to {filename}")
+        dictionary_writer = csv.DictWriter(f, fieldnames=keys)
+        dictionary_writer.writeheader()
+        dictionary_writer.writerows(rows)
+    print(f"\nSaved all results to {filename}")
     
 if __name__ == "__main__": 
     
     
-    algorithms                  = [("Q-learing", train_q_learning), ("SARSA", train_sarsa)]
+    algorithms                  = [("Q-learning", train_q_learning), ("SARSA", train_sarsa)]
     
-    # Use the first ssed for consistency
+    # Use the first training seed for consistency across sweeps
     tuning_seed                 = config.TRAIN_SEEDS[0] 
     results                     = []
-    best_cost                   = float('inf') # Positive infinite number
+    best_cost                   = float('inf')
     best_configuration          = None
     
-    # First step tuning variables to find the best gamma 
+    # Step 1: sweep discount factor (gamma)
     test_gammas                 = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99, 1.0]
     first_step_alpha            = 0.1 
     first_step_episodes         = 25000
-    best_gamma_per_algorthim    = {}
+    best_gamma_per_algorithm    = {}
     
-    # Second step tuning variables to find the best alpha using the the gamma of the first tuning 
+    # Step 2: sweep learning rate (alpha) using the best gamma from Step 1
     best_alpha_per_algorithm    = {}
     test_alphas                 = [0.05, 0.1, 0.2]
     
-    # last tuning step with 50 000 epsidoes, now when we know the best combination 
+    # Step 3: extended training test with 50,000 episodes on the best configuration
     last_step_episode           = 50000
     
-    # Runing the baseline on Tuning days to make a comparision between the agents and the baseline schedule possible
-    print("\n ---- Evaluating Predefined Schedule on Tuning Days ----")
+    # Evaluate baselines on tuning days for direct comparison
+    print("\n---- Evaluating Baselines on Tuning Days ----")
     baseline_env                = CoffeeShop() 
     
-    # list with all the baselines 
     baselines = [
         ("Always 1 staff", base_one_staff),
         ("Always 6 staff", base_six_staff),
@@ -99,7 +98,7 @@ if __name__ == "__main__":
         ("Predefined schedule", base_schedule)
     ]
     
-    # Run and evaulate each baseline, afterwards insert the results into the csv file 
+    # Run and evaluate each baseline and store results for tuning.csv
     for baseline_name, baseline_function in baselines: 
         data = eval_policy(baseline_env, baseline_function, seeds=config.TUNING_SEEDS, days_per_seed=config.TUNING_EPISODES)
         stats = summarize(data)
@@ -115,36 +114,35 @@ if __name__ == "__main__":
             "Training_time": 0.0
         }        
 
-        # Save the result in the csv file with all the result data
         results.append(baseline_results)
         
-        print(f"[{baseline_name}] cost on tuning days is done and saved in the tuning.csv file")    
+        print(f"[{baseline_name}] evaluated on tuning days.")    
 
     
     
-    print("---- Starting Tuning ----")
-    print("\n---- First we search for the best gamma value ----")
+    print("\n---- Starting Hyperparameter Tuning ----")
+    print("\n---- Step 1: Searching for the best gamma ----")
     for algorithm_name, algorithm_function in algorithms: 
         best_gamma_cost = float('inf')
         
         for gamma in test_gammas: 
             result = run_config(algorithm_name, algorithm_function, gamma=gamma, alpha=first_step_alpha, episodes=first_step_episodes, seed=tuning_seed)
             results.append(result)
-            print(f"[{algorithm_name}] Gamma = {gamma} / Cost: {result['Mean_cost']:,.0f} / Time: {result['Training_time']}s")
+            print(f"[{algorithm_name}] Gamma = {gamma} / Cost: {result['Mean_cost']:,.0f} SEK / Time: {result['Training_time']}s")
             
-            # Save the best gamma for the given algorithm 
+            # Track the best gamma for the given algorithm
             if result['Mean_cost'] < best_gamma_cost: 
                 best_gamma_cost = result['Mean_cost']
-                best_gamma_per_algorthim[algorithm_name] = gamma
+                best_gamma_per_algorithm[algorithm_name] = gamma
     save_results(results)
             
-    print("\n--- Secondly we search for the best alpha with the best gamma ---")
+    print("\n---- Step 2: Searching for the best alpha using the best gamma ----")
     for algorithm_name, algorithm_function in algorithms: 
-        gamma_best  = best_gamma_per_algorthim[algorithm_name]
+        gamma_best  = best_gamma_per_algorithm[algorithm_name]
         best_alpha_cost = float('inf')
         
         for alpha in test_alphas: 
-            # Skip the run that we already did in the first step 
+            # Reuse alpha = 0.1 run already computed in Step 1
             if alpha == 0.1:  
                 for r in results: 
                     if r['Algorithm']== algorithm_name and r['Gamma'] == gamma_best and r['Alpha'] == 0.1: 
@@ -155,24 +153,24 @@ if __name__ == "__main__":
                 results.append(result)
                 cost = result['Mean_cost']
             
-            print(f"[{algorithm_name}] Gamma ={gamma_best}, Alpha = {alpha} / Cost: {cost:,.0f}")
+            print(f"[{algorithm_name}] Gamma = {gamma_best}, Alpha = {alpha} / Cost: {cost:,.0f} SEK")
             
-            # The absolut best combination 
+            # Track the overall best configuration
             if cost < best_cost: 
                 best_cost = cost
                 best_configuration = {"algorithm": algorithm_name, "algorithm_function": algorithm_function, "gamma": gamma_best, "alpha": alpha}
     
     
-    print(f"\n --- Last step run the best combination of gamma and alpha. {best_configuration['algorithm']}, g={best_configuration['gamma']}, a = {best_configuration['alpha']} with {last_step_episode} episodes ---")
+    print(f"\n---- Step 3: Extended run ({best_configuration['algorithm']}, g={best_configuration['gamma']}, alpha={best_configuration['alpha']}, {last_step_episode} episodes) ----")
     
     final_result = run_config(algorithm_name=best_configuration['algorithm'] + " 50 000", train_function=best_configuration['algorithm_function'], gamma=best_configuration['gamma'], alpha=best_configuration['alpha'], episodes=last_step_episode, seed=tuning_seed)
     
     results.append(final_result)
-    print(f"[{final_result['Algorithm']}] Cost : {final_result['Mean_cost']:,.0f} / Time: {final_result['Training_time']}s")
+    print(f"[{final_result['Algorithm']}] Cost: {final_result['Mean_cost']:,.0f} SEK / Time: {final_result['Training_time']}s")
     
-    # Save everything
+    # Save all tuning runs
     save_results(results)
-    print("--- Tuning is done")
+    print("---- Tuning complete ----")
     
     
     

@@ -23,6 +23,7 @@ def train_sarsa(env,
 
     for episode in range(episodes):
 
+        # Seed the environment RNG once at episode 0 so subsequent episodes sample distinct days
         if episode == 0:
             current_state, _ = env.reset(seed=seed)
         else:
@@ -43,7 +44,7 @@ def train_sarsa(env,
             if terminated or truncated:
                 td_target = reward
             else:
-                # Välj nästa handling endast om episoden INTE är slut
+                # Select the next action only if the episode has not terminated
                 next_action = epsilon_greedy(q_table[next_state], epsilon, rng)
                 next_q = q_table[next_state, next_action]
                 td_target = reward + gamma * next_q

@@ -79,7 +79,7 @@ def plot_learning_curves(gamma_value=config.GAMMA, window=500):
     plt.title(f"Learning curves: Q-Learning vs SARSA (gamma = {gamma_value})")
     plt.legend(loc="upper right")
     plt.grid(True, linestyle=":", alpha=0.6)
-    plt.ylim(11000,22000) # Makes sure that both graphs gets exakt same scale
+    plt.ylim(11000,22000) # Keep identical y-axis limits across plots for direct comparison
     plt.tight_layout()
 
     os.makedirs("results", exist_ok=True)
@@ -170,7 +170,7 @@ def run_day_trace(policy_fn, seed_val):
 
 def plot_day_detail(agent_q_table, eval_seed, algorithm_name, gamma, train_seed):
 
-    #plots queue lenght and staffing level across a single day comparing the agent to the fixed schedule
+    # Plots queue length and active staffing across a single day comparing the RL agent to the fixed schedule
 
     agent_policy_fn = greedy_policy(agent_q_table)
 

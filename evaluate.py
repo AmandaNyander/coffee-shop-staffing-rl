@@ -1,4 +1,4 @@
-# agentes och baselines 
+# Evaluation of trained RL agents and rule-based operational baselines
 import numpy as np
 import config
 from env.coffee_shop_env import CoffeeShop
@@ -6,7 +6,7 @@ from baselines import (base_one_staff, base_six_staff, base_threshold, base_sche
 import os
 from agents.policy import greedy_policy
 
-# Runs a complete day (72 blocks) of a choosen policy and returns all the stats of that day
+# Simulates a complete 12-hour day (72 blocks) under a given policy and returns daily metrics
 def run_a_day(env, policy, seed = None): 
     state, _ = env.reset(seed = seed)
     terminated = False
@@ -48,33 +48,33 @@ def run_a_day(env, policy, seed = None):
         daily_stats["total_staff"]      += info["staff"]
         
         
-        # Ckeching if the queue has reached it limit and customers leave
+        # Check if the queue reached capacity and customers balked
         if info["balked"] > 0: 
             daily_stats["blocks_with_balking"] += 1 
         
-        # Last block, save the amount of customers that is still in the queue
+        # Last block: record unserved customers remaining at closing
         if terminated: 
             daily_stats["remaining_queue"] = info["queue"]
         
-        # Increase the blocks counter for each block
+        # Increment block counter
         daily_stats["total_blocks"] +=1
         
-        # move to the next state
+        # Move to the next state
         state = next_state
     
-    # Calculate the avg staff under the day 
+    # Calculate mean active baristas across the day
     daily_stats["average_staff"] = daily_stats["total_staff"] / daily_stats["total_blocks"]
     
     return daily_stats
 
-# runs the policy over all seeds and for every seed it x episodes times
+# Evaluates a policy across all evaluation seeds and episodes per seed
 def eval_policy (env, policy, seeds = config.EVAL_SEEDS, days_per_seed = config.EVALUATION_EPISODES): 
     
     all_days = [] 
     
     for seed in seeds: 
         for episode in range(days_per_seed): 
-            # Just the first episode gets seed  =s
+            # Seed the RNG on episode 0 of each seed stream
             if episode == 0: 
                 day = run_a_day(env, policy, seed=seed)
             else: 
@@ -84,25 +84,23 @@ def eval_policy (env, policy, seeds = config.EVAL_SEEDS, days_per_seed = config.
     
     return all_days
 
-# Take a list wih dicts for every day containing info and calculates the average and standard deviation
+# Computes mean and standard deviation across a list of daily metric dictionaries
 def summarize(days):
     summary = {}
     
     keys = days[0].keys()
     for key in keys:
-        # get the value from all the days
         values =  [day[key] for day in days]
         
-        # Calculate the average and standard deviation
         summary[f"{key}_mean"]  = np.mean(values)
         summary[f"{key}_std"]   = np.std(values)
     
-    # Calculate average time in the system per customer for the entire period
+    # Calculate average time in the system per customer across the evaluation period
     total_q_mins                = sum(day["queue_minutes"] for day in days)
     total_customers_entered     = sum(day["served"] + day["remaining_queue"] for day in days)
     
     if total_customers_entered > 0:
-        summary["average_time_per_customer"] =( total_q_mins / total_customers_entered) +1  # +1 för kunder som betjänas samma minut
+        summary["average_time_per_customer"] = (total_q_mins / total_customers_entered) + 1 # +1 min includes customers served within their arrival minute
     else:
         summary["average_time_per_customer"] = 0.0
     return summary
@@ -139,18 +137,18 @@ if __name__ == "__main__":
                     policies.append((name, agent))
     
     print("\n==== EVALUATION OF BASELINES AND AGENTS ====")
-    print(f"Run every policy i {len(config.EVAL_SEEDS) * config.EVALUATION_EPISODES} days.")
+    print(f"Evaluating each policy over {len(config.EVAL_SEEDS) * config.EVALUATION_EPISODES} days.")
     print("------------------------------------------------------------------------------------------------------------------------")
-    print(f"{'Policy':<25} | {'Cost (kr)':<20} | {'Time/customer (min)':<15} | {'Lost':<10} | {'Full queue (%)'}")
+    print(f"{'Policy':<25} | {'Cost (SEK)':<20} | {'Time/customer (min)':<19} | {'Lost':<10} | {'Full queue (%)'}")
     print("------------------------------------------------------------------------------------------------------------------------")
     
-    # Dictonary to save costs per algorithm and gamma 
+    # Dictionary to aggregate mean costs per algorithm and gamma across training seeds
     aggregated_costs = {}
     for policy, policy_function, in policies: 
-        # evaluation 
+        # Evaluation
         days_data = eval_policy(env, policy_function)
         
-        # Summary of the data 
+        # Summary statistics
         stats = summarize(days_data)
         
         cost_string = f"{stats['total_cost_mean']:,.0f} ± {stats['total_cost_std']:.0f}"
@@ -159,22 +157,22 @@ if __name__ == "__main__":
         
         balked_string = f"{stats['balked_mean']:.1f}"
         
-        # Procentage in queue
+        # Percentage of blocks with balking
         queue_full = (stats['blocks_with_balking_mean'] / config.NUM_BLOCKS) * 100 
         procent_string = f"{queue_full:.1f}%"
         
-        print(f"{policy:<25} | {cost_string:<20} | {time_string:<15} | {balked_string:<10} | {procent_string}")
+        print(f"{policy:<25} | {cost_string:<20} | {time_string:<19} | {balked_string:<10} | {procent_string}")
         
-        # if there is something then s : for seed and "g=" for gamma, to not pickout baselines 
+        # Group trained RL runs by algorithm and gamma (excluding baselines)
         if " s" in policy and "g=" in policy: 
             key= policy.rsplit(" s",1)[0]
             if key not in aggregated_costs: 
                 aggregated_costs[key]= []
             aggregated_costs[key].append(stats['total_cost_mean'])
     print("-"*50 )
-    print("--- Aggregated agent performance ----")
+    print("--- Aggregated Agent Performance ----")
     print("----------------------------------------------------------")
-    print(f"{'Algorithm & Gamma':<25} | {'Aggregated Cost (Kr)'}")
+    print(f"{'Algorithm & Gamma':<25} | {'Aggregated Cost (SEK)'}")
     print("----------------------------------------------------------")
             
     for key, costs in aggregated_costs.items(): 
